@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Http\Livewire\Comptabilite;
+
+use App\Domain\Comptabilite\Models\PlanComptable;
+use Livewire\Attributes\On;
+use Livewire\Component;
+
+class PlanComptableForm extends Component
+{
+    public ?int $compte_id = null;
+
+    public string $code = '';
+
+    public string $libelle = '';
+
+    public string $classe = '';
+
+    public string $type_compte = 'ACTIF';
+
+    public ?int $compte_parent_id = null;
+
+    public bool $is_active = true;
+
+    public bool $showModal = false;
+
+    protected $rules = [
+        'code' => 'required|string|max:20',
+        'libelle' => 'required|string|max:200',
+        'classe' => 'required|string|max:5',
+        'type_compte' => 'required|string|in:ACTIF,PASSIF,CHARGE,PRODUIT',
+        'compte_parent_id' => 'nullable|exists:plan_comptable,id',
+        'is_active' => 'boolean',
+    ];
+
+    #[On('openCreateCompte')]
+    public function openCreate(): void
+    {
+        $this->resetForm();
+        $this->showModal = true;
+    }
+
+    #[On('openEditCompte')]
+    public function openEdit($id): void
+    {
+        $compte = PlanComptable::findOrFail($id);
+        $this->compte_id = $compte->id;
+        $this->code = $compte->code;
+        $this->libelle = $compte->libelle;
+        $this->classe = $compte->classe;
+        $this->type_compte = $compte->type_compte;
+        $this->compte_parent_id = $compte->compte_parent_id;
+        $this->is_active = $compte->is_active;
+        $this->resetErrorBag();
+        $this->showModal = true;
+    }
+
+    public function resetForm(): void
+    {
+        $this->compte_id = null;
+        $this->code = '';
+        $this->libelle = '';
+        $this->classe = '';
+        $this->type_compte = 'ACTIF';
+        $this->compte_parent_id = null;
+        $this->is_active = true;
+        $this->resetErrorBag();
+    }
+
+    public function save(): void
+    {
+        $this->validate();
+
+        $data = [
+            'code' => $this->code,
+            'libelle' => $this->libelle,
+            'classe' => $this->classe,
+            'type_compte' => $this->type_compte,
+            'compte_parent_id' => $this->compte_parent_id ?: null,
+            'is_active' => $this->is_active,
+            'entite_id' => auth()->user()?->entite_id ?? 1,
+        ];
+
+        if ($this->compte_id) {
+            $compte = PlanComptable::findOrFail($this->compte_id);
+            $compte->update($data);
+            $message = 'Compte mis à jour avec succès.';
+        } else {
+            PlanComptable::create($data);
+            $message = 'Compte créé avec succès.';
+        }
+
+        $this->showModal = false;
+        $this->dispatch('compte-saved');
+        $this->dispatch('notify', type: 'success', message: $message);
+    }
+
+    public function render()
+    {
+        return view('livewire.comptabilite.plan-comptable-form', [
+            'comptesParents' => PlanComptable::where(function ($q) {
+                $q->whereNull('compte_parent_id')
+                  ->orWhere('id', $this->compte_parent_id);
+            })->orderBy('code')->get(),
+        ]);
+    }
+}

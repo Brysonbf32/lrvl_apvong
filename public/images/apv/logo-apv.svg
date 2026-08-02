@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <rect width="200" height="200" rx="40" fill="#ea580c"/>
+  <path d="M60 100 L80 70 L100 85 L120 70 L140 100" stroke="white" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M50 120 Q70 95 100 110 Q130 95 150 120" stroke="white" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <circle cx="100" cy="95" r="6" fill="white"/>
+  <text x="100" y="152" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="18" fill="white">APV</text>
+  <text x="100" y="174" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="#fed7aa">AIDE &amp; DÉVELOPPEMENT</text>
+</svg>
