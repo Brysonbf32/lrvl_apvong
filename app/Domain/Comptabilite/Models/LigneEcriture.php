@@ -7,6 +7,7 @@ namespace App\Domain\Comptabilite\Models;
 use App\Domain\Core\Models\Devise;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class LigneEcriture extends Model
 {
@@ -15,6 +16,10 @@ class LigneEcriture extends Model
     protected $fillable = [
         'ecriture_id',
         'compte_id',
+        'tiers_type',
+        'tiers_id',
+        'projet_id',
+        'bailleur_id',
         'libelle',
         'debit',
         'credit',
@@ -45,5 +50,20 @@ class LigneEcriture extends Model
     public function devise(): BelongsTo
     {
         return $this->belongsTo(Devise::class);
+    }
+
+    public function tiers(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    public function projet(): BelongsTo
+    {
+        return $this->belongsTo(\App\Domain\Tresorerie\Models\Financement::class, 'projet_id');
+    }
+
+    public function bailleur(): BelongsTo
+    {
+        return $this->belongsTo(\App\Domain\Tresorerie\Models\Bailleur::class, 'bailleur_id');
     }
 }

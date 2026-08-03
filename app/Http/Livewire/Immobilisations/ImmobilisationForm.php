@@ -104,6 +104,7 @@ class ImmobilisationForm extends Component
     public function openCreate(): void
     {
         $this->resetForm();
+        $this->code_qr = app(\App\Services\ReferenceGeneratorService::class)->preview('immobilisation');
         $this->showModal = true;
     }
 
@@ -174,7 +175,11 @@ class ImmobilisationForm extends Component
         $this->validate();
 
         $data = [
-            'code_qr' => $this->code_qr,
+            // Code QR (identifiant système) auto-généré à la création, jamais saisi.
+            // next() consomme la séquence ; preview() est réservé à l'affichage.
+            'code_qr' => $this->immobilisation_id
+                ? $this->code_qr
+                : app(\App\Services\ReferenceGeneratorService::class)->next('immobilisation'),
             'designation' => $this->designation,
             'categorie_id' => $this->categorie_id,
             'date_acquisition' => $this->date_acquisition,

@@ -66,10 +66,15 @@ class DatabaseSeeder extends Seeder
             }
         }
 
+        $this->call(AccountTypeSeeder::class);
+        $this->call(AccountSeeder::class);
         $this->call(PlanComptableSeeder::class);
+        $this->call(JournalSeeder::class);
         $this->call(ExerciceComptableSeeder::class);
         $this->call(FiscalYearPeriodSeeder::class);
         $this->call(CodeSequenceSeeder::class);
+        $this->call(PostingRulesSeeder::class);
         $this->call(TreasuryDemoSeeder::class);
+        $this->call(TauxTvaSeeder::class);
     }
 }

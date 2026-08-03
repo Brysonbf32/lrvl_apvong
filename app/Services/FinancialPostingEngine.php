@@ -339,10 +339,13 @@ class FinancialPostingEngine
         if (!$entite) return null;
 
         $classe = substr($accountCode, 0, 1);
-        $type = match (true) {
-            in_array($classe, ['1', '2', '3']) => 'ACTIF',
-            $classe === '4' => 'PRODUIT',
-            $classe === '5' => 'CHARGE',
+        $type = match ($classe) {
+            '1' => 'PASSIF',
+            '2', '3' => 'ACTIF',
+            '4' => 'TIERS',
+            '5' => 'TRESORERIE',
+            '6' => 'CHARGE',
+            '7' => 'PRODUIT',
             default => 'PASSIF',
         };
 

@@ -47,7 +47,19 @@ class CodeSequenceSeeder extends Seeder
             ['entity' => 'bulletin_paie', 'prefix' => 'BUL', 'reset_period' => 'monthly', 'pad_length' => 6, 'description' => 'Référence bulletin de paie'],
             ['entity' => 'cloture_paie', 'prefix' => 'CLP', 'reset_period' => 'yearly', 'pad_length' => 6, 'description' => 'Référence clôture de paie'],
             // ============ COMPTABILITÉ ============
-            ['entity' => 'ecriture_comptable', 'prefix' => 'EC', 'reset_period' => 'none', 'pad_length' => 6, 'description' => 'Numéro d\'écriture comptable (séquence par exercice:journal)'],
+            ['entity' => 'ecriture_comptable', 'prefix' => 'ECR', 'reset_period' => 'none', 'pad_length' => 6, 'description' => 'Numéro d\'écriture comptable (séquence par exercice:journal)'],
+            ['entity' => 'journal', 'prefix' => 'JRN', 'reset_period' => 'yearly', 'pad_length' => 6, 'description' => 'Code du journal comptable'],
+            ['entity' => 'plan_compte', 'prefix' => 'CPT', 'reset_period' => 'none', 'pad_length' => 4, 'description' => 'Code de compte OHADA (généré selon la classe)'],
+            ['entity' => 'budget', 'prefix' => 'BUD', 'reset_period' => 'yearly', 'pad_length' => 6, 'description' => 'Référence budgétaire'],
+            ['entity' => 'declaration_tva', 'prefix' => 'TVA', 'reset_period' => 'yearly', 'pad_length' => 6, 'description' => 'Référence déclaration TVA'],
+            ['entity' => 'exercice_comptable', 'prefix' => 'EXE', 'reset_period' => 'none', 'pad_length' => 6, 'description' => 'Référence exercice comptable'],
+            // ============ IMMOBILISATIONS ============
+            ['entity' => 'immobilisation', 'prefix' => 'IMM', 'reset_period' => 'yearly', 'pad_length' => 6, 'description' => 'Code patrimonial (code_qr) de l\'immobilisation'],
+            ['entity' => 'categorie_immobilisation', 'prefix' => 'CAT', 'reset_period' => 'none', 'pad_length' => 4, 'description' => 'Code catégorie d\'immobilisation'],
+            // ============ PAIE ============
+            ['entity' => 'rubrique_paie', 'prefix' => 'RUB', 'reset_period' => 'none', 'pad_length' => 4, 'description' => 'Code rubrique de paie'],
+            // ============ CORE ============
+            ['entity' => 'entite', 'prefix' => 'ENT', 'reset_period' => 'none', 'pad_length' => 4, 'description' => 'Code entité'],
         ];
 
         foreach ($sequences as $data) {

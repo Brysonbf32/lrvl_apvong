@@ -58,13 +58,31 @@ class DeclarationTvaForm extends Component
     public function resetForm(): void
     {
         $this->declaration_id = null;
-        $this->periode = '';
+        $this->periode = now()->format('Y-m');
         $this->montant_collectee = '';
         $this->montant_deductible = '';
         $this->montant_du = '';
         $this->statut = 'BROUILLON';
-        $this->date_declaration = '';
+        $this->date_declaration = now()->toDateString();
         $this->resetErrorBag();
+    }
+
+    /**
+     * Calcule la TVA collectée (4451) et déductible (4452) depuis les écritures
+     * comptabilisées de la période, conformément au référentiel SYSCOHADA.
+     */
+    public function calculerDepuisEcritures(): void
+    {
+        $from = $this->periode ? $this->periode . '-01' : null;
+        $to = $this->periode ? date('Y-m-t', strtotime($this->periode . '-01')) : null;
+
+        $tva = app(\App\Services\ComptabiliteService::class)->tva(null, $from, $to);
+
+        $this->montant_collectee = number_format($tva['collectee'], 2, '.', '');
+        $this->montant_deductible = number_format($tva['deductible'], 2, '.', '');
+        $this->montant_du = number_format($tva['a_payer'], 2, '.', '');
+
+        $this->dispatch('notify', type: 'success', message: 'TVA calculée depuis les écritures comptabilisées de la période.');
     }
 
     public function save(): void

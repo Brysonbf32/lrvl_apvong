@@ -47,6 +47,66 @@
                     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                 </div>
 
+                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($selectedType === 'BILAN' && $bilan): ?>
+                    <div class="rounded-xl border border-gray-200 dark:border-gray-700 p-4 mb-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Actif</p>
+                            <p class="text-xl font-bold text-gray-900 dark:text-white"><?php echo e(number_format($bilan['actif'], 2, ',', ' ')); ?></p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Passif</p>
+                            <p class="text-xl font-bold text-gray-900 dark:text-white"><?php echo e(number_format($bilan['passif'], 2, ',', ' ')); ?></p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Équilibre</p>
+                            <p class="text-xl font-bold <?php echo e($bilan['equilibre'] ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'); ?>">
+                                <?php echo e($bilan['equilibre'] ? 'Équilibré' : 'Écart ' . number_format($bilan['ecart'], 2, ',', ' ')); ?>
+
+                            </p>
+                        </div>
+                    </div>
+                <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
+                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($selectedType === 'RESULTAT' && $resultat): ?>
+                    <div class="rounded-xl border border-gray-200 dark:border-gray-700 p-4 mb-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Charges</p>
+                            <p class="text-xl font-bold text-red-600 dark:text-red-400"><?php echo e(number_format($resultat['charges'], 2, ',', ' ')); ?></p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Produits</p>
+                            <p class="text-xl font-bold text-green-600 dark:text-green-400"><?php echo e(number_format($resultat['produits'], 2, ',', ' ')); ?></p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Résultat net</p>
+                            <p class="text-xl font-bold <?php echo e($resultat['resultat'] >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'); ?>">
+                                <?php echo e(number_format($resultat['resultat'], 2, ',', ' ')); ?>
+
+                            </p>
+                        </div>
+                    </div>
+                <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
+                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($selectedType === 'TRESORERIE' && $flux): ?>
+                    <div class="rounded-xl border border-gray-200 dark:border-gray-700 p-4 mb-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Encaissements</p>
+                            <p class="text-xl font-bold text-green-600 dark:text-green-400"><?php echo e(number_format($flux['encaissements'], 2, ',', ' ')); ?></p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Décaissements</p>
+                            <p class="text-xl font-bold text-red-600 dark:text-red-400"><?php echo e(number_format($flux['decaissements'], 2, ',', ' ')); ?></p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Flux net</p>
+                            <p class="text-xl font-bold <?php echo e($flux['flux_net'] >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'); ?>">
+                                <?php echo e(number_format($flux['flux_net'], 2, ',', ' ')); ?>
+
+                            </p>
+                        </div>
+                    </div>
+                <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead>

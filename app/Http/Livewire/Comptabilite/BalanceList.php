@@ -43,7 +43,7 @@ class BalanceList extends Component
 
         $lignesQuery = LigneEcriture::query()
             ->join('ecritures_comptables', 'lignes_ecritures.ecriture_id', '=', 'ecritures_comptables.id')
-            ->whereIn('ecritures_comptables.statut', ['valide', 'COMPTABILISE']);
+            ->whereIn('ecritures_comptables.statut', ['VALIDE', 'COMPTABILISE']);
 
         if ($this->selectedExercice) {
             $lignesQuery->where('ecritures_comptables.exercice_id', $this->selectedExercice);

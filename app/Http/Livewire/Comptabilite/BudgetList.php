@@ -69,6 +69,25 @@ class BudgetList extends Component
 
         $budgets = $query->orderBy('created_at', 'desc')->paginate(10);
 
+        $service = app(\App\Services\ComptabiliteService::class);
+        $exerciceId = $this->selectedExercice ? (int) $this->selectedExercice : null;
+        $soldes = $service->soldesParCompte($exerciceId);
+
+        $budgets->getCollection()->transform(function (Budget $budget) use ($soldes, $service, $exerciceId) {
+            $exercice = $budget->exercice;
+            $from = $exercice?->date_debut?->toDateString();
+            $to = $exercice?->date_fin?->toDateString();
+
+            // Réalisé depuis les écritures comptabilisées sur le compte du budget.
+            $realise = $service->reelBudget($budget->compte_id, $exerciceId, $from, $to, $soldes);
+
+            $budget->setAttribute('realise', $realise);
+            $budget->setAttribute('ecart', $budget->montant_prevu - $realise);
+            $budget->setAttribute('taux_execution', $budget->montant_prevu > 0 ? ($realise / $budget->montant_prevu) * 100 : 0);
+
+            return $budget;
+        });
+
         return view('livewire.comptabilite.budget-list', compact('budgets'))
             ->layout('layouts.erp');
     }

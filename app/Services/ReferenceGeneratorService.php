@@ -200,4 +200,43 @@ class ReferenceGeneratorService
     {
         return 'code_sequence_lock_' . $entity . '_' . ($scopeKey ?? 'global');
     }
+
+    /**
+     * Génère un code de compte OHADA, hiérarchique (selon un compte parent) ou
+     * libre (selon la classe).
+     *
+     * Règle SYSCOHADA :
+     *  - sans parent : 1 chiffre = classe, puis complété à 3 chiffres (ex 401).
+     *  - avec parent : code parent suivi du prochain numéro à 2 chiffres (ex 401 → 4011).
+     */
+    public function prochainCodeCompte(string $classe, ?int $parentId = null): string
+    {
+        $parent = $parentId
+            ? DB::table('plan_comptable')->where('id', $parentId)->first()
+            : null;
+
+        if ($parent) {
+            $base = (string) $parent->code;
+            $max = DB::table('plan_comptable')
+                ->where('compte_parent_id', $parentId)
+                ->max('code');
+
+            $last = $max
+                ? (int) Str::afterLast((string) $max, $base)
+                : 0;
+
+            return $base . str_pad((string) ($last + 1), 2, '0', STR_PAD_LEFT);
+        }
+
+        $prefix = $classe;
+        $max = DB::table('plan_comptable')
+            ->where('classe', $classe)
+            ->max('code');
+
+        $last = $max
+            ? (int) Str::substr((string) $max, 1)
+            : 0;
+
+        return $classe . str_pad((string) ($last + 1), 2, '0', STR_PAD_LEFT);
+    }
 }

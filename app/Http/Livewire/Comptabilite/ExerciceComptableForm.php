@@ -25,7 +25,7 @@ class ExerciceComptableForm extends Component
 
     protected $rules = [
         'entite_id' => 'required|exists:entites,id',
-        'annee' => 'required|integer|min:2000|max:2100|unique:exercices_comptables,annee,NULL,id,entite_id,' . null,
+        'annee' => 'required|integer|min:2000|max:2100',
         'date_debut' => 'required|date',
         'date_fin' => 'required|date|after:date_debut',
         'statut' => 'required|string|in:OUVERT,CLOTURE,EN_COURS',

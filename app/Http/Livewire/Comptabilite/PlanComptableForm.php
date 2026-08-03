@@ -40,6 +40,20 @@ class PlanComptableForm extends Component
         $this->showModal = true;
     }
 
+    public function updatedClasse($value): void
+    {
+        if (!$this->compte_id && $value) {
+            $this->code = app(\App\Services\ReferenceGeneratorService::class)->prochainCodeCompte($value, $this->compte_parent_id);
+        }
+    }
+
+    public function updatedCompteParentId($value): void
+    {
+        if (!$this->compte_id) {
+            $this->code = app(\App\Services\ReferenceGeneratorService::class)->prochainCodeCompte($this->classe ?: '1', $value ?: null);
+        }
+    }
+
     #[On('openEditCompte')]
     public function openEdit($id): void
     {
@@ -86,6 +100,9 @@ class PlanComptableForm extends Component
             $compte->update($data);
             $message = 'Compte mis à jour avec succès.';
         } else {
+            // Code OHADA généré automatiquement selon la classe et le parent.
+            $data['code'] = app(\App\Services\ReferenceGeneratorService::class)
+                ->prochainCodeCompte($this->classe, $this->compte_parent_id);
             PlanComptable::create($data);
             $message = 'Compte créé avec succès.';
         }

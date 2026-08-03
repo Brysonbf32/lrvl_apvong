@@ -19,7 +19,6 @@ class JournalForm extends Component
     public bool $showModal = false;
 
     protected $rules = [
-        'code' => 'required|string|max:20',
         'libelle' => 'required|string|max:200',
         'type_journal' => 'required|string|max:50',
     ];
@@ -28,6 +27,8 @@ class JournalForm extends Component
     public function openCreate(): void
     {
         $this->resetForm();
+        // Code généré automatiquement par le service centralisé.
+        $this->code = app(\App\Services\ReferenceGeneratorService::class)->preview('journal');
         $this->showModal = true;
     }
 
@@ -54,7 +55,13 @@ class JournalForm extends Component
 
     public function save(): void
     {
-        $this->validate();
+        // Le code est toujours généré par le service (jamais saisi). Au
+        // ré-édition, on exclut le record courant de la contrainte d'unicité.
+        $this->validate([
+            'code' => 'required|string|max:20|unique:journaux,code,' . ($this->journal_id ?? 'NULL') . ',id',
+            'libelle' => 'required|string|max:200',
+            'type_journal' => 'required|string|max:50',
+        ]);
 
         $data = [
             'code' => $this->code,
@@ -68,6 +75,9 @@ class JournalForm extends Component
             $journal->update($data);
             $message = 'Journal mis à jour avec succès.';
         } else {
+            // La référence est générée transactionnellement et de façon unique
+            // par le service centralisé, insensible à la saisie utilisateur.
+            $data['code'] = app(\App\Services\ReferenceGeneratorService::class)->next('journal');
             Journal::create($data);
             $message = 'Journal créé avec succès.';
         }

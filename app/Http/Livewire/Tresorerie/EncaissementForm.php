@@ -143,6 +143,11 @@ class EncaissementForm extends Component
     {
         $this->validate();
         DB::transaction(function () use ($treasury) {
+            // Référence de mouvement générée automatiquement (jamais saisie manuellement).
+            $reference = $this->mouvement_id
+                ? ($this->reference ?: app(\App\Services\ReferenceGeneratorService::class)->preview('posting', 'TRESORERIE'))
+                : app(\App\Services\ReferenceGeneratorService::class)->next('posting', 'TRESORERIE');
+
             $treasury->creerEncaissement(
                 module: SourceModule::tryFrom($this->source_module) ?? SourceModule::DIVERS_ENTREE,
                 montant: (float) $this->montant,
@@ -151,7 +156,7 @@ class EncaissementForm extends Component
                 banqueId: $this->banque_id,
                 motif: $this->motif,
                 tiers: $this->tiers,
-                reference: $this->reference,
+                reference: $reference,
                 sourceId: $this->mouvement_id,
                 projectId: $this->project_id,
                 accountId: $this->account_id,

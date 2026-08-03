@@ -121,11 +121,19 @@
 
                                         @can('compabilite.exercice.cloturer')
                                             @if($exercice->statut === 'OUVERT')
-                                                <button wire:click="cloturerExercice({{ $exercice->id }})" wire:confirm="Êtes-vous sûr de vouloir clôturer cet exercice ? Cette action est irréversible." class="inline-flex items-center px-3 py-1.5 bg-yellow-50 hover:bg-yellow-100 text-yellow-700 text-xs font-medium rounded-lg transition-colors dark:bg-yellow-900/30 dark:text-yellow-300 dark:hover:bg-yellow-900/50">
+                                                <button wire:click="cloturerExercice({{ $exercice->id }})" wire:confirm="Êtes-vous sûr de vouloir clôturer cet exercice ?" class="inline-flex items-center px-3 py-1.5 bg-yellow-50 hover:bg-yellow-100 text-yellow-700 text-xs font-medium rounded-lg transition-colors dark:bg-yellow-900/30 dark:text-yellow-300 dark:hover:bg-yellow-900/50">
                                                     <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                                                     </svg>
                                                     Clôturer
+                                                </button>
+                                            @endif
+                                            @if($exercice->statut === 'CLOTURE')
+                                                <button wire:click="reouvrirExercice({{ $exercice->id }})" wire:confirm="Rouvrir cet exercice ?" class="inline-flex items-center px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium rounded-lg transition-colors dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50">
+                                                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0-3 2-5 5-5s5 2 5 5-2 5-5 5-5-2-5-5zM3 17c0-3 2-5 5-5s5 2 5 5-2 5-5 5-5-2-5-5z" />
+                                                    </svg>
+                                                    Réouvrir
                                                 </button>
                                             @endif
                                         @endcan

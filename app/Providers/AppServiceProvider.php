@@ -22,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(\App\Services\ApprovalService::class);
         $this->app->singleton(\App\Services\FinancialPostingEngine::class);
         $this->app->singleton(\App\Services\ReferenceGeneratorService::class);
+        $this->app->singleton(\App\Services\DocumentPdfService::class);
     }
 
     /**
@@ -56,6 +57,8 @@ class AppServiceProvider extends ServiceProvider
         Livewire::component('comptabilite.budget-list', \App\Http\Livewire\Comptabilite\BudgetList::class);
         Livewire::component('comptabilite.budget-form', \App\Http\Livewire\Comptabilite\BudgetForm::class);
         Livewire::component('comptabilite.balance-list', \App\Http\Livewire\Comptabilite\BalanceList::class);
+        Livewire::component('comptabilite.grand-livre-list', \App\Http\Livewire\Comptabilite\GrandLivreList::class);
+        Livewire::component('comptabilite.balance-auxiliaire-list', \App\Http\Livewire\Comptabilite\BalanceAuxiliaireList::class);
         Livewire::component('rh.employe-list', \App\Http\Livewire\RH\EmployeList::class);
         Livewire::component('rh.employe-form', \App\Http\Livewire\RH\EmployeForm::class);
 

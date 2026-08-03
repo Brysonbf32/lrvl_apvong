@@ -14,63 +14,63 @@ class PostingRulesSeeder extends Seeder
             // TRÉSORERIE — Encaissements
             // ====================================
             ['code' => 'TRES_ENC_CAISSE', 'libelle' => 'Encaissement en caisse', 'module' => 'TRESORERIE', 'evenement' => 'encaissement.caisse',
-             'journal_code' => 'TRES', 'debit_account_code' => '101', 'credit_account_code' => '42',
+             'journal_code' => 'BQ', 'debit_account_code' => '101', 'credit_account_code' => '42',
              'requires_balance_check' => false, 'requires_budget_check' => false, 'requires_approval' => false],
 
             ['code' => 'TRES_ENC_BANQUE', 'libelle' => 'Encaissement en banque', 'module' => 'TRESORERIE', 'evenement' => 'encaissement.banque',
-             'journal_code' => 'TRES', 'debit_account_code' => '111', 'credit_account_code' => '42',
+             'journal_code' => 'BQ', 'debit_account_code' => '111', 'credit_account_code' => '42',
              'requires_balance_check' => false, 'requires_budget_check' => false, 'requires_approval' => false],
 
             // ====================================
             // TRÉSORERIE — Décaissements
             // ====================================
             ['code' => 'TRES_DEC_CAISSE', 'libelle' => 'Décaissement en caisse', 'module' => 'TRESORERIE', 'evenement' => 'decaissement.caisse',
-             'journal_code' => 'TRES', 'debit_account_code' => '511', 'credit_account_code' => '101',
+             'journal_code' => 'BQ', 'debit_account_code' => '511', 'credit_account_code' => '101',
              'requires_balance_check' => true, 'requires_budget_check' => true, 'requires_approval' => true],
 
             ['code' => 'TRES_DEC_BANQUE', 'libelle' => 'Décaissement en banque', 'module' => 'TRESORERIE', 'evenement' => 'decaissement.banque',
-             'journal_code' => 'TRES', 'debit_account_code' => '511', 'credit_account_code' => '111',
+             'journal_code' => 'BQ', 'debit_account_code' => '511', 'credit_account_code' => '111',
              'requires_balance_check' => true, 'requires_budget_check' => true, 'requires_approval' => true],
 
             // ====================================
             // VIREMENTS (Transferts entre comptes)
             // ====================================
             ['code' => 'TRES_VIREMENT_SORTIE', 'libelle' => 'Virement sortant', 'module' => 'TRESORERIE', 'evenement' => 'virement.sortie',
-             'journal_code' => 'TRES', 'debit_account_code' => '511', 'credit_account_code' => '101',
+             'journal_code' => 'BQ', 'debit_account_code' => '511', 'credit_account_code' => '101',
              'requires_balance_check' => true, 'requires_budget_check' => false, 'requires_approval' => true],
 
             ['code' => 'TRES_VIREMENT_ENTREE', 'libelle' => 'Virement entrant', 'module' => 'TRESORERIE', 'evenement' => 'virement.entree',
-             'journal_code' => 'TRES', 'debit_account_code' => '111', 'credit_account_code' => '42',
+             'journal_code' => 'BQ', 'debit_account_code' => '111', 'credit_account_code' => '42',
              'requires_balance_check' => false, 'requires_budget_check' => false, 'requires_approval' => false],
 
             // ====================================
             // FINANCEMENTS / SUBVENTIONS
             // ====================================
             ['code' => 'FIN_RECEPTION', 'libelle' => 'Réception de financement', 'module' => 'FINANCEMENT', 'evenement' => 'financement.recu',
-             'journal_code' => 'TRES', 'debit_account_code' => '111', 'credit_account_code' => '401',
+             'journal_code' => 'FIN', 'debit_account_code' => '111', 'credit_account_code' => '401',
              'requires_balance_check' => false, 'requires_budget_check' => false, 'requires_approval' => false],
 
             ['code' => 'FIN_RECEPTION_CAISSE', 'libelle' => 'Réception de financement en caisse', 'module' => 'FINANCEMENT', 'evenement' => 'financement.recu.caisse',
-             'journal_code' => 'TRES', 'debit_account_code' => '101', 'credit_account_code' => '401',
+             'journal_code' => 'FIN', 'debit_account_code' => '101', 'credit_account_code' => '401',
              'requires_balance_check' => false, 'requires_budget_check' => false, 'requires_approval' => false],
 
             ['code' => 'FIN_TRANCHE', 'libelle' => 'Réception de tranche de financement', 'module' => 'FINANCEMENT', 'evenement' => 'tranche.recue',
-             'journal_code' => 'TRES', 'debit_account_code' => '111', 'credit_account_code' => '401',
+             'journal_code' => 'FIN', 'debit_account_code' => '111', 'credit_account_code' => '401',
              'requires_balance_check' => false, 'requires_budget_check' => false, 'requires_approval' => false],
 
             ['code' => 'FIN_TRANCHE_CAISSE', 'libelle' => 'Tranche de financement en caisse', 'module' => 'FINANCEMENT', 'evenement' => 'tranche.recue.caisse',
-             'journal_code' => 'TRES', 'debit_account_code' => '101', 'credit_account_code' => '401',
+             'journal_code' => 'FIN', 'debit_account_code' => '101', 'credit_account_code' => '401',
              'requires_balance_check' => false, 'requires_budget_check' => false, 'requires_approval' => false],
 
             // ====================================
             // AGR — Ventes
             // ====================================
             ['code' => 'AGR_VENTE_BANQUE', 'libelle' => 'Vente AGR (Banque)', 'module' => 'AGR', 'evenement' => 'vente.agr.banque',
-             'journal_code' => 'TRES', 'debit_account_code' => '111', 'credit_account_code' => '41',
+             'journal_code' => 'AGR', 'debit_account_code' => '111', 'credit_account_code' => '41',
              'requires_balance_check' => false, 'requires_budget_check' => false, 'requires_approval' => false],
 
             ['code' => 'AGR_VENTE_CAISSE', 'libelle' => 'Vente AGR (Caisse)', 'module' => 'AGR', 'evenement' => 'vente.agr.caisse',
-             'journal_code' => 'TRES', 'debit_account_code' => '101', 'credit_account_code' => '41',
+             'journal_code' => 'AGR', 'debit_account_code' => '101', 'credit_account_code' => '41',
              'requires_balance_check' => false, 'requires_budget_check' => false, 'requires_approval' => false],
 
             // ====================================

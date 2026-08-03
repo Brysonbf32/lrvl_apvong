@@ -14,8 +14,11 @@ Route::middleware(['auth'])->group(function () {
         Route::view('plan-comptable', 'livewire.comptabilite.plan-comptable')->name('plan-comptable');
         Route::view('journaux', 'livewire.comptabilite.journaux')->name('journaux');
         Route::view('ecritures', 'livewire.comptabilite.ecritures')->name('ecritures');
+        Route::get('ecritures/impression', \App\Http\Controllers\Comptabilite\EcritureImpressionController::class)->middleware('permission:compabilite.ecriture.exporter')->name('ecritures.impression');
         Route::view('exercices', 'livewire.comptabilite.exercices')->name('exercices');
+        Route::view('grand-livre', 'livewire.comptabilite.grand-livre')->name('grand-livre');
         Route::view('balance', 'livewire.comptabilite.balance')->name('balance');
+        Route::view('balance-auxiliaire', 'livewire.comptabilite.balance-auxiliaire')->name('balance-auxiliaire');
         Route::view('tva', 'livewire.comptabilite.tva')->name('tva');
         Route::view('budgets', 'livewire.comptabilite.budgets')->name('budgets');
     });
@@ -33,6 +36,8 @@ Route::middleware(['auth'])->group(function () {
         Route::view('financements', 'livewire.tresorerie.financements')->name('financements');
         Route::view('agr', 'livewire.tresorerie.agr')->name('agr');
         Route::view('demandes-paiement', 'livewire.tresorerie.demandes-paiement')->name('demandes-paiement');
+        // Documents PDF (reçus & bons)
+        Route::get('mouvements/{id}/pdf', [\App\Http\Controllers\Tresorerie\DocumentTresorerieController::class, 'mouvement'])->middleware('permission:tresorerie.caisse.lister')->name('mouvements.pdf');
         // Backward compatibility
         Route::view('mouvements', 'livewire.tresorerie.mouvements')->name('mouvements');
     });

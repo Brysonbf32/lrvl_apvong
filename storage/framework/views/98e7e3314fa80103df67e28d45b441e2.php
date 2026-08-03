@@ -39,6 +39,8 @@
                         <th class="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">Prévu</th>
                         <th class="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">Engagé</th>
                         <th class="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">Réalisé</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">Écart</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Exécution</th>
                         <th class="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">Actions</th>
                     </tr>
                 </thead>
@@ -51,6 +53,15 @@
                             <td class="px-4 py-3 text-right font-mono text-gray-900 dark:text-gray-100"><?php echo e(number_format($budget->montant_prevu, 2, ',', ' ')); ?></td>
                             <td class="px-4 py-3 text-right font-mono text-gray-900 dark:text-gray-100"><?php echo e(number_format($budget->montant_engage, 2, ',', ' ')); ?></td>
                             <td class="px-4 py-3 text-right font-mono text-gray-900 dark:text-gray-100"><?php echo e(number_format($budget->montant_realise, 2, ',', ' ')); ?></td>
+                            <td class="px-4 py-3 text-right font-mono <?php echo e($budget->ecart >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'); ?>"><?php echo e(number_format($budget->ecart, 2, ',', ' ')); ?></td>
+                            <td class="px-4 py-3">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-24 h-2 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
+                                        <div class="h-2 rounded-full <?php echo e($budget->taux_execution > 100 ? 'bg-red-500' : ($budget->taux_execution >= 80 ? 'bg-green-500' : 'bg-amber-500')); ?>" style="width: <?php echo e(min($budget->taux_execution, 100)); ?>%"></div>
+                                    </div>
+                                    <span class="text-xs font-medium text-gray-600 dark:text-gray-300"><?php echo e(number_format($budget->taux_execution, 1)); ?>%</span>
+                                </div>
+                            </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex items-center justify-end space-x-2">
                                     <button wire:click="$dispatch('openEditBudget', { id: <?php echo e($budget->id); ?> })" class="inline-flex items-center px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium rounded-lg transition-colors dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50">

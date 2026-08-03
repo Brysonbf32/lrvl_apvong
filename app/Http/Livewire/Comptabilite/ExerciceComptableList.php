@@ -44,6 +44,25 @@ class ExerciceComptableList extends Component
     public function cloturerExercice($id): void
     {
         $exercice = ExerciceComptable::findOrFail($id);
+
+        // Contrôle d'équilibre avant clôture : le bilan de l'exercice doit être équilibré.
+        $soldes = app(\App\Services\ComptabiliteService::class)->soldesParCompte(
+            (int) $exercice->id,
+            $exercice->date_debut?->toDateString(),
+            $exercice->date_fin?->toDateString(),
+        );
+
+        $totaux = app(\App\Services\ComptabiliteService::class)->totaux(
+            (int) $exercice->id,
+            $exercice->date_debut?->toDateString(),
+            $exercice->date_fin?->toDateString(),
+        );
+
+        if (abs($totaux['debit'] - $totaux['credit']) > 0.01) {
+            $this->dispatch('notify', type: 'error', message: 'Clôture impossible : le total Débit et Crédit de l\'exercice ne balancent pas.');
+            return;
+        }
+
         $exercice->update([
             'statut' => 'CLOTURE',
             'cloture_par' => auth()->id(),
@@ -51,6 +70,19 @@ class ExerciceComptableList extends Component
         ]);
 
         $this->dispatch('notify', type: 'success', message: 'Exercice clôturé avec succès.');
+        $this->dispatch('exercice-clotured');
+    }
+
+    public function reouvrirExercice($id): void
+    {
+        $exercice = ExerciceComptable::findOrFail($id);
+        $exercice->update([
+            'statut' => 'OUVERT',
+            'cloture_par' => null,
+            'date_cloture' => null,
+        ]);
+
+        $this->dispatch('notify', type: 'success', message: 'Exercice rouvert avec succès.');
         $this->dispatch('exercice-clotured');
     }
 

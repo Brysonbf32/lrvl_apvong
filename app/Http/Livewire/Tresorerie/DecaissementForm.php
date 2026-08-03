@@ -160,6 +160,9 @@ class DecaissementForm extends Component
     {
         $this->validate();
         DB::transaction(function () use ($treasury) {
+            // Référence de mouvement générée automatiquement (jamais saisie manuellement).
+            $reference = app(\App\Services\ReferenceGeneratorService::class)->next('posting', 'TRESORERIE');
+
             $treasury->creerDecaissement(
                 module: SourceModule::tryFrom($this->source_module) ?? SourceModule::DIVERS_SORTIE,
                 montant: (float) $this->montant,
@@ -168,7 +171,7 @@ class DecaissementForm extends Component
                 banqueId: $this->banque_id,
                 motif: $this->motif,
                 tiers: $this->tiers,
-                reference: $this->reference,
+                reference: $reference,
                 sourceId: $this->mouvement_id,
                 projectId: $this->project_id,
                 accountId: $this->account_id,
