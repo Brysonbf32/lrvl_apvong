@@ -6,6 +6,7 @@
     'allowCash' => true,
     'allowBank' => true,
     'help' => null,
+    'accounts' => collect(),
 ])
 
 <div>

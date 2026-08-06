@@ -35,7 +35,7 @@ trait WithFinancialValidation
         $this->showConfirmDialog = false;
 
         if (method_exists($this, $action)) {
-            $this->$action(...$this->confirmData);
+            app()->call([$this, $action], $this->confirmData);
         }
     }
 
