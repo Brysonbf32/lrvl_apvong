@@ -10,6 +10,7 @@ use App\Domain\Tresorerie\Models\Caisse;
 use App\Domain\Tresorerie\Models\DemandePaiement;
 use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Domain\Tresorerie\Models\MouvementTresorerie;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -114,7 +115,7 @@ class TreasuryService
         $mouvement = $result->mouvementId
             ? MouvementTresorerie::find($result->mouvementId)
             : $this->creerMouvementTresorerie(
-                'encaissement', $financialAccountId, $caisseId, $banqueId, $date, $montant,
+                MouvementTresorerie::TYPE_ENCASHMENT, $financialAccountId, $caisseId, $banqueId, $date, $montant,
                 $motif ?? $module->label(), $tiers, $reference,
                 $module, $sourceId, $sourceUrl, $accountId, $projectId, $paymentMethod, $userId
             );
@@ -165,7 +166,7 @@ class TreasuryService
         $mouvement = $result->mouvementId
             ? MouvementTresorerie::find($result->mouvementId)
             : $this->creerMouvementTresorerie(
-                'decaissement', $financialAccountId, $caisseId, $banqueId, $date, $montant,
+                MouvementTresorerie::TYPE_DISBURSEMENT, $financialAccountId, $caisseId, $banqueId, $date, $montant,
                 $motif ?? $module->label(), $tiers, $reference,
                 $module, $sourceId, $sourceUrl, $accountId, $projectId, $paymentMethod, $userId
             );
@@ -173,9 +174,102 @@ class TreasuryService
         return $mouvement ?? MouvementTresorerie::where('reference', $result->postingNumber)->firstOrFail();
     }
 
+    /**
+     * Crée un transfert unifié : UNE seule ligne dans mouvements_tresorerie.
+     * Deux postings comptables (sortie source + entrée destination) sont générés,
+     * sans suivi de caisse automatique (la ligne unique porte les soldes des deux côtés).
+     */
+    public function creerTransfert(
+        float $montant,
+        string $date,
+        int $accountSourceId,
+        int $accountDestId,
+        ?string $motif = null,
+        ?int $userId = null,
+    ): MouvementTresorerie {
+        if ($accountSourceId === $accountDestId) {
+            throw new \InvalidArgumentException('Le compte source et destination doivent être différents.');
+        }
+
+        $source = FinancialAccount::findOrFail($accountSourceId);
+        $dest = FinancialAccount::findOrFail($accountDestId);
+
+        $this->validerSoldeCompte($source->id, 'sortie', $montant);
+
+        $userId = $userId ?? auth()->id();
+        $label = $motif ?? 'Transfert interne';
+        $caisseSourceId = $source->source_table === 'caisses' ? $source->source_id : null;
+        $banqueSourceId = $source->source_table === 'banques' ? $source->source_id : null;
+        $caisseDestId = $dest->source_table === 'caisses' ? $dest->source_id : null;
+        $banqueDestId = $dest->source_table === 'banques' ? $dest->source_id : null;
+
+        $soldeAvantSource = (float) $source->solde_actuel;
+        $soldeAvantDest = (float) $dest->solde_actuel;
+
+        return DB::transaction(function () use (
+            $montant, $date, $source, $dest, $motif, $userId,
+            $caisseSourceId, $banqueSourceId, $caisseDestId, $banqueDestId, $label,
+            $soldeAvantSource, $soldeAvantDest,
+        ) {
+            $this->postingEngine->process([
+                'module' => 'TRESORERIE',
+                'action' => 'VIREMENT_SORTIE',
+                'montant' => $montant,
+                'date_operation' => $date,
+                'financial_account_id' => $source->id,
+                'caisse_id' => $caisseSourceId,
+                'banque_id' => $banqueSourceId,
+                'sens' => 'sortie',
+                'description' => $label . ' (Sortie)',
+                'source_type' => 'transfert',
+                'source_module' => SourceModule::TRANSFERT_SORTIE->value,
+                'user_id' => $userId,
+                'posting_rule_code' => 'TRES_VIREMENT_SORTIE',
+                'skip_cash_tracking' => true,
+            ]);
+
+            $this->postingEngine->process([
+                'module' => 'TRESORERIE',
+                'action' => 'VIREMENT_ENTREE',
+                'montant' => $montant,
+                'date_operation' => $date,
+                'financial_account_id' => $dest->id,
+                'caisse_id' => $caisseDestId,
+                'banque_id' => $banqueDestId,
+                'sens' => 'entree',
+                'description' => $label . ' (Entrée)',
+                'source_type' => 'transfert',
+                'source_module' => SourceModule::TRANSFERT_ENTREE->value,
+                'user_id' => $userId,
+                'posting_rule_code' => 'TRES_VIREMENT_ENTREE',
+                'skip_cash_tracking' => true,
+            ]);
+
+            return MouvementTresorerie::create([
+                'type_mouvement' => MouvementTresorerie::TYPE_TRANSFER,
+                'financial_account_id' => $source->id,
+                'financial_account_dest_id' => $dest->id,
+                'caisse_id' => $caisseSourceId,
+                'banque_id' => $banqueSourceId,
+                'date_mouvement' => $date,
+                'montant' => $montant,
+                'motif' => $motif,
+                'source_module' => SourceModule::TRANSFERT->value,
+                'source_type' => 'transfert',
+                'cree_par' => $userId,
+                'statut' => 'valide',
+                'solde_avant' => $soldeAvantSource,
+                'solde_apres' => $soldeAvantSource - $montant,
+                'solde_avant_dest' => $soldeAvantDest,
+                'solde_apres_dest' => $soldeAvantDest + $montant,
+                'adresse_ip' => request()?->ip(),
+            ]);
+        });
+    }
+
     public function validerSoldeCompte(int $accountId, string $type, float $montant): void
     {
-        if ($type === 'encaissement') return;
+        if (in_array($type, ['encaissement', 'ENCASHMENT'], true)) return;
 
         $account = FinancialAccount::findOrFail($accountId);
         if (!$account->estSuffisant($montant)) {
@@ -189,7 +283,7 @@ class TreasuryService
 
     public function validerSolde(?int $caisseId, ?int $banqueId, string $type, float $montant): void
     {
-        if ($type === 'encaissement') return;
+        if (in_array($type, ['encaissement', 'ENCASHMENT'], true)) return;
 
         if ($caisseId) {
             $accountId = FinancialAccount::where('source_table', 'caisses')->where('source_id', $caisseId)->value('id');
@@ -235,7 +329,7 @@ class TreasuryService
 
     public function encaissementsJour(): float
     {
-        return (float) MouvementTresorerie::whereIn('type_mouvement', ['encaissement', 'virement_in'])
+        return (float) MouvementTresorerie::where('type_mouvement', MouvementTresorerie::TYPE_ENCASHMENT)
             ->whereDate('date_mouvement', now())
             ->where('statut', 'valide')
             ->sum('montant');
@@ -243,7 +337,7 @@ class TreasuryService
 
     public function decaissementsJour(): float
     {
-        return (float) MouvementTresorerie::whereIn('type_mouvement', ['decaissement', 'virement_out'])
+        return (float) MouvementTresorerie::where('type_mouvement', MouvementTresorerie::TYPE_DISBURSEMENT)
             ->whereDate('date_mouvement', now())
             ->where('statut', 'valide')
             ->sum('montant');
@@ -256,7 +350,7 @@ class TreasuryService
 
     public function topDepenses(int $limit = 5): array
     {
-        return MouvementTresorerie::whereIn('type_mouvement', ['decaissement', 'virement_out'])
+        return MouvementTresorerie::where('type_mouvement', MouvementTresorerie::TYPE_DISBURSEMENT)
             ->where('statut', 'valide')
             ->whereMonth('date_mouvement', now()->month)
             ->whereYear('date_mouvement', now()->year)
@@ -270,7 +364,7 @@ class TreasuryService
 
     public function topRecettes(int $limit = 5): array
     {
-        return MouvementTresorerie::whereIn('type_mouvement', ['encaissement', 'virement_in'])
+        return MouvementTresorerie::where('type_mouvement', MouvementTresorerie::TYPE_ENCASHMENT)
             ->where('statut', 'valide')
             ->whereMonth('date_mouvement', now()->month)
             ->whereYear('date_mouvement', now()->year)
@@ -284,7 +378,7 @@ class TreasuryService
 
     public function depensesParProjet(): array
     {
-        return MouvementTresorerie::whereIn('type_mouvement', ['decaissement', 'virement_out'])
+        return MouvementTresorerie::where('type_mouvement', MouvementTresorerie::TYPE_DISBURSEMENT)
             ->where('statut', 'valide')
             ->whereNotNull('project_id')
             ->select('project_id', DB::raw('SUM(montant) as total'))
@@ -295,7 +389,7 @@ class TreasuryService
 
     public function depensesParCategorie(): array
     {
-        return MouvementTresorerie::whereIn('type_mouvement', ['decaissement', 'virement_out'])
+        return MouvementTresorerie::where('type_mouvement', MouvementTresorerie::TYPE_DISBURSEMENT)
             ->where('statut', 'valide')
             ->whereNotNull('source_module')
             ->select('source_module', DB::raw('SUM(montant) as total'))
@@ -322,10 +416,15 @@ class TreasuryService
 
     // ===== RECHERCHE =====
 
-    public function rechercher(array $filters = []): LengthAwarePaginator
+    /**
+     * Construit la requête des mouvements avec tous les filtres applicables.
+     * Partagée par la liste Livewire, les exports PDF/Excel et les statistiques
+     * afin de garantir une cohérence parfaite entre l'écran et les exports.
+     */
+    public function mouvementsQuery(array $filters = []): Builder
     {
         $q = MouvementTresorerie::with([
-            'financialAccount', 'caisse', 'banque', 'creePar', 'validePar',
+            'financialAccount', 'financialAccountDest', 'caisse', 'banque', 'creePar', 'validePar',
             'compteComptable', 'employe', 'bailleur', 'ecriture',
         ]);
 
@@ -336,7 +435,8 @@ class TreasuryService
                   ->orWhere('reference', 'like', "%$s%")
                   ->orWhere('tiers', 'like', "%$s%")
                   ->orWhere('motif', 'like', "%$s%")
-                  ->orWhere('remarks', 'like', "%$s%");
+                  ->orWhere('remarks', 'like', "%$s%")
+                  ->orWhere('categorie', 'like', "%$s%");
             });
         }
         if (!empty($filters['type'])) $q->where('type_mouvement', $filters['type']);
@@ -344,17 +444,65 @@ class TreasuryService
         if (!empty($filters['source_module'])) $q->where('source_module', $filters['source_module']);
         if (!empty($filters['banque_id'])) $q->where('banque_id', $filters['banque_id']);
         if (!empty($filters['caisse_id'])) $q->where('caisse_id', $filters['caisse_id']);
-        if (!empty($filters['financial_account_id'])) $q->where('financial_account_id', $filters['financial_account_id']);
+        if (!empty($filters['financial_account_id'])) {
+            $q->where(function ($qq) use ($filters) {
+                $qq->where('financial_account_id', $filters['financial_account_id'])
+                   ->orWhere('financial_account_dest_id', $filters['financial_account_id']);
+            });
+        }
         if (!empty($filters['project_id'])) $q->where('project_id', $filters['project_id']);
         if (!empty($filters['employee_id'])) $q->where('employee_id', $filters['employee_id']);
         if (!empty($filters['supplier_id'])) $q->where('supplier_id', $filters['supplier_id']);
         if (!empty($filters['donor_id'])) $q->where('donor_id', $filters['donor_id']);
         if (!empty($filters['cree_par'])) $q->where('cree_par', $filters['cree_par']);
+        if (!empty($filters['montant_min'])) $q->where('montant', '>=', (float) $filters['montant_min']);
+        if (!empty($filters['montant_max'])) $q->where('montant', '<=', (float) $filters['montant_max']);
         if (!empty($filters['date_from'])) $q->whereDate('date_mouvement', '>=', $filters['date_from']);
         if (!empty($filters['date_to'])) $q->whereDate('date_mouvement', '<=', $filters['date_to']);
+        if (!empty($filters['ids'])) {
+            $ids = is_array($filters['ids'])
+                ? $filters['ids']
+                : array_filter(array_map('intval', explode(',', (string) $filters['ids'])));
+            if ($ids) $q->whereIn('mouvements_tresorerie.id', $ids);
+        }
 
-        return $q->orderByDesc('date_mouvement')
-            ->orderByDesc('id')
+        [$column, $direction] = $this->resolveSort($filters['sort'] ?? 'date_desc');
+        $q->orderBy($column, $direction);
+
+        if ($column === 'date_mouvement') {
+            $q->orderByDesc('mouvements_tresorerie.id');
+        }
+
+        return $q;
+    }
+
+    /**
+     * Résout un tri sûre vers (colonne, direction) SQL.
+     */
+    public function resolveSort(string $sort): array
+    {
+        return match ($sort) {
+            'date_asc' => ['date_mouvement', 'asc'],
+            'montant_asc' => ['montant', 'asc'],
+            'montant_desc' => ['montant', 'desc'],
+            'reference_asc' => ['reference_number', 'asc'],
+            'reference_desc' => ['reference_number', 'desc'],
+            'tiers_asc' => ['tiers', 'asc'],
+            'tiers_desc' => ['tiers', 'desc'],
+            'statut_asc' => ['statut', 'asc'],
+            'statut_desc' => ['statut', 'desc'],
+            'type_asc' => ['type_mouvement', 'asc'],
+            'type_desc' => ['type_mouvement', 'desc'],
+            'solde_avant_desc' => ['solde_avant', 'desc'],
+            'solde_apres_asc' => ['solde_apres', 'asc'],
+            'solde_apres_desc' => ['solde_apres', 'desc'],
+            default => ['date_mouvement', 'desc'],
+        };
+    }
+
+    public function rechercher(array $filters = []): LengthAwarePaginator
+    {
+        return $this->mouvementsQuery($filters)
             ->paginate($filters['per_page'] ?? 15);
     }
 
@@ -418,7 +566,6 @@ class TreasuryService
     public function creerMouvementDepuisDemande(DemandePaiement $demande): MouvementTresorerie
     {
         $module = match ($demande->type_paiement) {
-            'employe' => SourceModule::PAIE,
             'fournisseur' => SourceModule::FOURNISSEUR,
             'immobilisation' => SourceModule::IMMOBILISATION,
             'mission' => SourceModule::MISSION,

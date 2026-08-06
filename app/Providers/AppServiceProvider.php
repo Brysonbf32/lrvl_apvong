@@ -131,8 +131,6 @@ class AppServiceProvider extends ServiceProvider
         Livewire::component('tresorerie.transfert-form', \App\Http\Livewire\Tresorerie\TransfertForm::class);
         Livewire::component('tresorerie.demande-paiement-list', \App\Http\Livewire\Tresorerie\DemandePaiementList::class);
         Livewire::component('tresorerie.demande-paiement-form', \App\Http\Livewire\Tresorerie\DemandePaiementForm::class);
-        Livewire::component('tresorerie.rapprochement-bancaire-list', \App\Http\Livewire\Tresorerie\RapprochementBancaireList::class);
-        Livewire::component('tresorerie.rapprochement-bancaire-form', \App\Http\Livewire\Tresorerie\RapprochementBancaireForm::class);
         Livewire::component('tresorerie.bailleur-list', \App\Http\Livewire\Tresorerie\BailleurList::class);
         Livewire::component('tresorerie.bailleur-form', \App\Http\Livewire\Tresorerie\BailleurForm::class);
         Livewire::component('tresorerie.financement-list', \App\Http\Livewire\Tresorerie\FinancementList::class);

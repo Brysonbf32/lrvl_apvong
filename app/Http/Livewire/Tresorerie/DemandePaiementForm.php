@@ -24,7 +24,6 @@ class DemandePaiementForm extends Component
     public string $beneficiaire = '';
     public ?int $financial_account_id = null;
     public ?int $fournisseur_id = null;
-    public ?int $employe_id = null;
     public ?int $projet_id = null;
     public ?int $compte_comptable_id = null;
     public string $piece_jointe = '';
@@ -40,7 +39,6 @@ class DemandePaiementForm extends Component
         'beneficiaire' => 'nullable|string|max:255',
         'financial_account_id' => 'required|exists:financial_accounts,id',
         'fournisseur_id' => 'nullable|exists:fournisseurs,id',
-        'employe_id' => 'nullable|exists:employes,id',
         'projet_id' => 'nullable|exists:financements,id',
         'compte_comptable_id' => 'nullable|exists:plan_comptable,id',
         'piece_jointe' => 'nullable|string|max:255',
@@ -73,7 +71,6 @@ class DemandePaiementForm extends Component
     {
         $this->beneficiaire = '';
         $this->fournisseur_id = null;
-        $this->employe_id = null;
     }
 
     #[On('openCreateDemandePaiement')]
@@ -95,7 +92,6 @@ class DemandePaiementForm extends Component
         $this->beneficiaire = '';
         $this->financial_account_id = null;
         $this->fournisseur_id = null;
-        $this->employe_id = null;
         $this->projet_id = null;
         $this->compte_comptable_id = null;
         $this->piece_jointe = '';
@@ -130,7 +126,6 @@ class DemandePaiementForm extends Component
             'beneficiaire' => $this->beneficiaire ?: null,
             'financial_account_id' => $this->financial_account_id,
             'fournisseur_id' => $this->fournisseur_id,
-            'employe_id' => $this->employe_id,
             'projet_id' => $this->projet_id,
             'compte_comptable_id' => $this->compte_comptable_id,
             'piece_jointe' => $this->piece_jointe ?: null,
@@ -147,7 +142,6 @@ class DemandePaiementForm extends Component
     {
         return view('livewire.tresorerie.demande-paiement-form', [
             'accounts' => \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
-            'employes' => \App\Domain\RH\Models\Employe::orderBy('nom')->get(),
             'projets' => \App\Domain\Tresorerie\Models\Financement::orderBy('intitule')->get(),
             'comptes' => \App\Domain\Comptabilite\Models\PlanComptable::where('is_active', true)->orderBy('code')->get(),
         ]);

@@ -84,21 +84,6 @@ return new class extends Migration
             $table->index(['source_module', 'source_id'], 'mvt_source_idx');
             $table->index(['caisse_id', 'banque_id'], 'mvt_caisse_banque_idx');
         });
-
-        Schema::table('rapprochements_bancaires', function (Blueprint $table) {
-            if (!Schema::hasColumn('rapprochements_bancaires', 'justification_ecart')) {
-                $table->text('justification_ecart')->nullable()->after('solde_comptable');
-            }
-            if (!Schema::hasColumn('rapprochements_bancaires', 'valide_par')) {
-                $table->foreignId('valide_par')->nullable()->after('effectue_par')->constrained('users');
-            }
-            if (!Schema::hasColumn('rapprochements_bancaires', 'date_validation')) {
-                $table->timestamp('date_validation')->nullable()->after('valide_par');
-            }
-            if (!Schema::hasColumn('rapprochements_bancaires', 'created_at')) {
-                $table->timestamps();
-            }
-        });
     }
 
     public function down(): void
@@ -114,9 +99,6 @@ return new class extends Migration
             $table->dropIndex('mvt_source_idx');
             $table->dropIndex('mvt_caisse_banque_idx');
             $table->string('type_mouvement', 15)->change();
-        });
-        Schema::table('rapprochements_bancaires', function (Blueprint $table) {
-            $table->dropColumn(['justification_ecart', 'valide_par', 'date_validation', 'created_at', 'updated_at']);
         });
     }
 };

@@ -10,7 +10,9 @@ use App\Domain\Immobilisations\Models\Immobilisation;
 use App\Domain\Paie\Models\PaiementSalaire;
 use App\Domain\RH\Models\Employe;
 use App\Models\Account;
+use App\Models\AuditTrail;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -22,16 +24,25 @@ class MouvementTresorerie extends Model
 
     protected string $referenceColumn = 'reference_number';
 
+    public const TYPE_ENCASHMENT = 'ENCASHMENT';
+
+    public const TYPE_DISBURSEMENT = 'DISBURSEMENT';
+
+    public const TYPE_TRANSFER = 'TRANSFER';
+
     public function referenceEntityName(): string
     {
-        return in_array($this->type_mouvement, ['encaissement', 'virement_in'])
-            ? 'encaissement'
-            : 'decaissement';
+        return match ($this->type_mouvement) {
+            self::TYPE_ENCASHMENT => 'encaissement',
+            self::TYPE_TRANSFER => 'transfert',
+            default => 'decaissement',
+        };
     }
 
     protected $fillable = [
         'type_mouvement',
         'financial_account_id',
+        'financial_account_dest_id',
         'caisse_id',
         'banque_id',
         'date_mouvement',
@@ -39,6 +50,9 @@ class MouvementTresorerie extends Model
         'montant',
         'solde_avant',
         'solde_apres',
+        'solde_avant_dest',
+        'solde_apres_dest',
+        'transfert_id',
         'tiers',
         'categorie',
         'motif',
@@ -72,6 +86,8 @@ class MouvementTresorerie extends Model
             'montant' => 'decimal:2',
             'solde_avant' => 'decimal:2',
             'solde_apres' => 'decimal:2',
+            'solde_avant_dest' => 'decimal:2',
+            'solde_apres_dest' => 'decimal:2',
         ];
     }
 
@@ -88,6 +104,11 @@ class MouvementTresorerie extends Model
     public function financialAccount(): BelongsTo
     {
         return $this->belongsTo(FinancialAccount::class, 'financial_account_id');
+    }
+
+    public function financialAccountDest(): BelongsTo
+    {
+        return $this->belongsTo(FinancialAccount::class, 'financial_account_dest_id');
     }
 
     public function ecriture(): BelongsTo
@@ -120,36 +141,71 @@ class MouvementTresorerie extends Model
         return $this->belongsTo(Bailleur::class, 'donor_id');
     }
 
+    public function projet(): BelongsTo
+    {
+        return $this->belongsTo(Financement::class, 'project_id');
+    }
+
+    public function auditTrails(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AuditTrail::class, 'enregistrement_id')
+            ->where('table_cible', 'mouvements_tresorerie')
+            ->orderByDesc('created_at');
+    }
+
     public function estEncaissement(): bool
     {
-        return in_array($this->type_mouvement, ['encaissement', 'virement_in']);
+        return $this->type_mouvement === self::TYPE_ENCASHMENT;
     }
 
     public function estDecaissement(): bool
     {
-        return in_array($this->type_mouvement, ['decaissement', 'virement_out']);
+        return $this->type_mouvement === self::TYPE_DISBURSEMENT;
     }
 
-    public function estVirement(): bool
+    public function estTransfert(): bool
     {
-        return in_array($this->type_mouvement, ['virement_in', 'virement_out']);
+        return $this->type_mouvement === self::TYPE_TRANSFER;
     }
 
     public function sens(): string
     {
         return match ($this->type_mouvement) {
-            'encaissement', 'virement_in' => 'entree',
-            'decaissement', 'virement_out' => 'sortie',
+            self::TYPE_ENCASHMENT => 'entree',
+            self::TYPE_DISBURSEMENT => 'sortie',
             default => 'transfert',
         };
     }
 
+    public function compteSourceLabel(): string
+    {
+        return $this->financialAccount?->displayName() ?? '—';
+    }
+
+    public function compteDestLabel(): string
+    {
+        if (!$this->estTransfert()) {
+            return $this->compteSourceLabel();
+        }
+
+        return $this->financialAccountDest?->displayName() ?? '—';
+    }
+
     public function sourceUrl(): ?string
     {
-        if (!$this->source_module || !$this->source_id) return null;
+        if (!$this->source_module) return null;
+
         return match ($this->source_module) {
-            'FINANCEMENT', 'TRANCHE_FINANCEMENT' => $this->source_id ? route('tresorerie.financements', ['highlight' => $this->source_id]) : null,
-            'AGR' => $this->source_id ? route('tresorerie.agr', ['highlight' => $this->source_id]) : null,
+            'FINANCEMENT', 'TRANCHE_FINANCEMENT' => $this->source_id
+                ? route('tresorerie.financements', ['highlight' => $this->source_id])
+                : route('tresorerie.financements'),
+            'AGR' => $this->source_id
+                ? route('tresorerie.agr', ['highlight' => $this->source_id])
+                : route('tresorerie.agr'),
+            'PAIE' => route('paie.paiements'),
+            'IMMOBILISATION' => route('immobilisations.index'),
+            'FOURNISSEUR', 'DIVERS_SORTIE', 'AVANCE' => route('tresorerie.demandes-paiement'),
+            'DEMANDE' => route('tresorerie.demandes-paiement'),
             default => null,
         };
     }
@@ -172,12 +228,115 @@ class MouvementTresorerie extends Model
     public function sourceBadgeColor(): string
     {
         return match ($this->type_mouvement) {
-            'encaissement' => 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
-            'decaissement' => 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
-            'virement_in' => 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
-            'virement_out' => 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
+            self::TYPE_ENCASHMENT => 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+            self::TYPE_DISBURSEMENT => 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+            self::TYPE_TRANSFER => 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
             default => 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
         };
+    }
+
+    public function typeLabel(): string
+    {
+        return match ($this->type_mouvement) {
+            self::TYPE_ENCASHMENT => 'Encaissement',
+            self::TYPE_DISBURSEMENT => 'Décaissement',
+            self::TYPE_TRANSFER => 'Transfert',
+            default => ucfirst((string) $this->type_mouvement),
+        };
+    }
+
+    public function destLabel(): string
+    {
+        return $this->compteDestLabel();
+    }
+
+    public function statutLabel(): string
+    {
+        return match ($this->statut) {
+            'valide' => 'Validé',
+            'brouillon' => 'Brouillon',
+            'rejete' => 'Rejeté',
+            'EN_ATTENTE' => 'En attente',
+            'ANNULE' => 'Annulé',
+            default => ucfirst((string) $this->statut),
+        };
+    }
+
+    public function statutBadgeColor(): string
+    {
+        return match ($this->statut) {
+            'valide', 'COMPTABILISE' => 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+            'brouillon', 'EN_ATTENTE' => 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
+            'rejete', 'ANNULE' => 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+            default => 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400',
+        };
+    }
+
+    public function projetLabel(): string
+    {
+        return $this->projet?->intitule ?? '—';
+    }
+
+    public function projetUrl(): ?string
+    {
+        if (!$this->project_id) return null;
+        return route('tresorerie.financements', ['highlight' => $this->project_id]);
+    }
+
+    public function compteUrl(): ?string
+    {
+        if (!$this->financial_account_id) return null;
+        return route('tresorerie.comptes.show', $this->financial_account_id);
+    }
+
+    public function attachmentUrl(): ?string
+    {
+        if (!$this->attachment) return null;
+        return asset('storage/' . ltrim($this->attachment, '/'));
+    }
+
+    public function documentUrl(): ?string
+    {
+        if ($this->sourceUrl()) return $this->sourceUrl();
+        return null;
+    }
+
+    /**
+     * Écritures comptables liées à ce mouvement (relation directe, référence
+     * de pièce = numéro de posting, ou couple date/montant pour les transferts).
+     */
+    public function ecrituresLiees(): Collection
+    {
+        $ecritures = collect();
+
+        if ($this->ecriture_id && $this->ecriture) {
+            $ecritures->push($this->ecriture);
+        }
+
+        if ($this->reference) {
+            EcritureComptable::where('reference_piece', $this->reference)
+                ->when($this->ecriture_id, fn ($q) => $q->where('id', '!=', $this->ecriture_id))
+                ->get()
+                ->each(fn ($e) => $ecritures->push($e));
+        }
+
+        if ($this->estTransfert() && $this->montant && $this->date_mouvement) {
+            EcritureComptable::where('source_type', 'transfert')
+                ->where('montant_total', $this->montant)
+                ->whereDate('date_ecriture', $this->date_mouvement)
+                ->whereNotIn('id', $ecritures->pluck('id')->filter())
+                ->get()
+                ->each(fn ($e) => $ecritures->push($e));
+        }
+
+        return $ecritures->unique('id')->values();
+    }
+
+    public function compteComptableLabel(): string
+    {
+        return $this->compteComptable?->code && $this->compteComptable?->label
+            ? $this->compteComptable->code . ' — ' . $this->compteComptable->label
+            : ($this->compteComptable?->code ?? '—');
     }
 
     public function scopeSurPeriode($q, string $from, string $to)
@@ -192,12 +351,17 @@ class MouvementTresorerie extends Model
 
     public function scopeEncaissements($q)
     {
-        return $q->whereIn('type_mouvement', ['encaissement', 'virement_in']);
+        return $q->where('type_mouvement', self::TYPE_ENCASHMENT);
     }
 
     public function scopeDecaissements($q)
     {
-        return $q->whereIn('type_mouvement', ['decaissement', 'virement_out']);
+        return $q->where('type_mouvement', self::TYPE_DISBURSEMENT);
+    }
+
+    public function scopeTransferts($q)
+    {
+        return $q->where('type_mouvement', self::TYPE_TRANSFER);
     }
 
     protected static function booted(): void
@@ -209,21 +373,36 @@ class MouvementTresorerie extends Model
             if (!$mvt->heure_mouvement) {
                 $mvt->heure_mouvement = now()->format('H:i:s');
             }
-            if ($mvt->financial_account_id) {
+
+            if ($mvt->solde_avant === null && $mvt->financial_account_id) {
                 $account = FinancialAccount::find($mvt->financial_account_id);
                 $mvt->solde_avant = $account?->solde_actuel ?? 0;
-            } elseif ($mvt->caisse_id) {
+            }
+            if ($mvt->solde_avant === null && $mvt->caisse_id) {
                 $caisse = Caisse::find($mvt->caisse_id);
                 $mvt->solde_avant = $caisse?->solde_actuel ?? 0;
-            } elseif ($mvt->banque_id) {
+            }
+            if ($mvt->solde_avant === null && $mvt->banque_id) {
                 $banque = Banque::find($mvt->banque_id);
                 $mvt->solde_avant = $banque?->solde_actuel ?? 0;
             }
-            // Calcul du solde après selon le type
+
+            if ($mvt->estTransfert() && $mvt->financial_account_dest_id && $mvt->solde_avant_dest === null) {
+                $dest = FinancialAccount::find($mvt->financial_account_dest_id);
+                $mvt->solde_avant_dest = $dest?->solde_actuel ?? 0;
+            }
+
+            // Calcul du solde après selon le type (si non fourni explicitement)
             $montant = (float) $mvt->montant;
-            $mvt->solde_apres = in_array($mvt->type_mouvement, ['encaissement', 'virement_in'])
-                ? $mvt->solde_avant + $montant
-                : $mvt->solde_avant - $montant;
+            if ($mvt->solde_apres === null) {
+                $mvt->solde_apres = $mvt->estEncaissement()
+                    ? $mvt->solde_avant + $montant
+                    : $mvt->solde_avant - $montant;
+            }
+
+            if ($mvt->estTransfert() && $mvt->financial_account_dest_id && $mvt->solde_apres_dest === null) {
+                $mvt->solde_apres_dest = $mvt->solde_avant_dest + $montant;
+            }
         });
     }
 }

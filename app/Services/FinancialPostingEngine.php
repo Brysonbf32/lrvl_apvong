@@ -148,7 +148,7 @@ class FinancialPostingEngine
 
             if (!($data['skip_cash_tracking'] ?? false)) {
                 $mouvement = MouvementTresorerie::create([
-                'type_mouvement' => $data['sens'] === 'sortie' ? 'decaissement' : 'encaissement',
+                'type_mouvement' => $data['sens'] === 'sortie' ? MouvementTresorerie::TYPE_DISBURSEMENT : MouvementTresorerie::TYPE_ENCASHMENT,
                 'financial_account_id' => $accountId,
                 'caisse_id' => $data['caisse_id'] ?? null,
                 'banque_id' => $data['banque_id'] ?? null,

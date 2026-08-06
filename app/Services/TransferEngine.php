@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Domain\Tresorerie\Enums\SourceModule;
 use App\Domain\Tresorerie\Models\FinancialAccount;
+use App\Domain\Tresorerie\Models\MouvementTresorerie;
 use App\Domain\Tresorerie\Models\Transfert;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +17,10 @@ class TransferEngine
         private readonly AuditService $audit,
     ) {}
 
+    /**
+     * Effectue un transfert unifié : une seule ligne mouvements_tresorerie
+     * de type TRANSFER (source -> destination), deux postings comptables.
+     */
     public function transferer(
         float $montant,
         string $date,
@@ -29,77 +33,41 @@ class TransferEngine
         ?string $motif = null,
         ?int $userId = null,
     ): Transfert {
-        return DB::transaction(function () use (
-            $montant, $date,
-            $accountSourceId, $accountDestId,
-            $caisseSourceId, $banqueSourceId,
-            $caisseDestId, $banqueDestId, $motif, $userId
-        ) {
-            // Résolution des comptes financiers (priorité aux identifiants unifiés)
-            $source = $this->resoudreCompteSource($accountSourceId, $caisseSourceId, $banqueSourceId);
-            $dest = $this->resoudreCompteDest($accountDestId, $caisseDestId, $banqueDestId);
+        $userId = $userId ?? auth()->id();
 
-            if (!$source || !$dest) {
-                throw new \InvalidArgumentException('Les comptes source et destination sont obligatoires.');
-            }
+        $source = $this->resoudreCompte($accountSourceId, $caisseSourceId, $banqueSourceId);
+        $dest = $this->resoudreCompte($accountDestId, $caisseDestId, $banqueDestId);
 
-            if ($source->id === $dest->id) {
-                throw new \InvalidArgumentException('Le compte source et destination doivent être différents.');
-            }
+        if (!$source || !$dest) {
+            throw new \InvalidArgumentException('Les comptes source et destination sont obligatoires.');
+        }
 
-            $type = $this->determinerType($source, $dest);
-            $this->treasury->validerSoldeCompte((int) $source->id, 'decaissement', $montant);
+        if ($source->id === $dest->id) {
+            throw new \InvalidArgumentException('Le compte source et destination doivent être différents.');
+        }
 
-            $userId = $userId ?? auth()->id();
-            $label = $motif ?? 'Transfert';
+        return DB::transaction(function () use ($montant, $date, $source, $dest, $motif, $userId) {
+            $mouvement = $this->treasury->creerTransfert(
+                montant: $montant,
+                date: $date,
+                accountSourceId: $source->id,
+                accountDestId: $dest->id,
+                motif: $motif,
+                userId: $userId,
+            );
 
-            // Sortie (source) via FPE
-            $resultSource = $this->postingEngine->process([
-                'module' => 'TRESORERIE',
-                'action' => 'VIREMENT_SORTIE',
-                'montant' => $montant,
-                'date_operation' => $date,
-                'financial_account_id' => $source->id,
-                'caisse_id' => $caisseSourceId,
-                'banque_id' => $banqueSourceId,
-                'sens' => 'sortie',
-                'description' => $label . ' (Sortie)',
-                'source_type' => 'transfert',
-                'source_module' => SourceModule::TRANSFERT_SORTIE->value,
-                'user_id' => $userId,
-                'posting_rule_code' => 'TRES_VIREMENT_SORTIE',
-            ]);
-
-            // Entrée (destination) via FPE
-            $resultDest = $this->postingEngine->process([
-                'module' => 'TRESORERIE',
-                'action' => 'VIREMENT_ENTREE',
-                'montant' => $montant,
-                'date_operation' => $date,
-                'financial_account_id' => $dest->id,
-                'caisse_id' => $caisseDestId,
-                'banque_id' => $banqueDestId,
-                'sens' => 'entree',
-                'description' => $label . ' (Entrée)',
-                'source_type' => 'transfert',
-                'source_module' => SourceModule::TRANSFERT_ENTREE->value,
-                'user_id' => $userId,
-                'posting_rule_code' => 'TRES_VIREMENT_ENTREE',
-            ]);
-
-            // Créer le transfert
             $transfert = Transfert::create([
-                'type_transfert' => $type,
+                'type_transfert' => $this->determinerType($source, $dest),
                 'montant' => $montant,
                 'date_transfert' => $date,
                 'financial_account_source_id' => $source->id,
                 'financial_account_dest_id' => $dest->id,
-                'caisse_source_id' => $caisseSourceId,
-                'banque_source_id' => $banqueSourceId,
-                'caisse_dest_id' => $caisseDestId,
-                'banque_dest_id' => $banqueDestId,
-                'mouvement_source_id' => $resultSource->mouvementId,
-                'mouvement_dest_id' => $resultDest->mouvementId,
+                'caisse_source_id' => $source->source_table === 'caisses' ? $source->source_id : null,
+                'banque_source_id' => $source->source_table === 'banques' ? $source->source_id : null,
+                'caisse_dest_id' => $dest->source_table === 'caisses' ? $dest->source_id : null,
+                'banque_dest_id' => $dest->source_table === 'banques' ? $dest->source_id : null,
+                'mouvement_source_id' => $mouvement->id,
+                'mouvement_dest_id' => null,
                 'motif' => $motif,
                 'statut' => 'VALIDE',
                 'cree_par' => $userId,
@@ -114,7 +82,7 @@ class TransferEngine
         });
     }
 
-    private function resoudreCompteSource(?int $accountId, ?int $caisseId, ?int $banqueId): ?FinancialAccount
+    private function resoudreCompte(?int $accountId, ?int $caisseId, ?int $banqueId): ?FinancialAccount
     {
         if ($accountId) {
             return FinancialAccount::find($accountId);
@@ -129,11 +97,6 @@ class TransferEngine
         return null;
     }
 
-    private function resoudreCompteDest(?int $accountId, ?int $caisseId, ?int $banqueId): ?FinancialAccount
-    {
-        return $this->resoudreCompteSource($accountId, $caisseId, $banqueId);
-    }
-
     private function determinerType(FinancialAccount $source, FinancialAccount $dest): string
     {
         if ($source->estCaisse() && $dest->estCaisse()) return 'caisse_to_caisse';
@@ -146,8 +109,9 @@ class TransferEngine
 
     public function transfertsRecents(int $limit = 10): array
     {
-        return Transfert::with(['financialAccountSource', 'financialAccountDest', 'caisseSource', 'banqueSource', 'caisseDest', 'banqueDest', 'creePar'])
-            ->latest()
+        return MouvementTresorerie::with(['financialAccount', 'financialAccountDest', 'creePar'])
+            ->transferts()
+            ->latest('date_mouvement')
             ->take($limit)
             ->get()
             ->toArray();

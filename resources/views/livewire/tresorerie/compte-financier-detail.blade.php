@@ -19,6 +19,10 @@
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                     Retour
                 </a>
+                <a href="{{ route('tresorerie.comptes.releve', $compte->id) }}" target="_blank" title="Relevé de compte PDF" class="inline-flex items-center px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-sm font-medium text-red-700 dark:text-red-300 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2zm5-11l-4 4m0-4l4 4"/></svg>
+                    Relevé PDF
+                </a>
                 <button wire:click="$dispatch('openEditCompteFinancier', { id: {{ $compte->id }} })" class="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     Éditer
@@ -122,7 +126,7 @@
                                     <div class="flex items-center justify-between py-2 border-b border-gray-200 dark:border-gray-700 last:border-0">
                                         <div class="min-w-0">
                                             <p class="text-sm font-medium text-gray-800 dark:text-gray-200">{{ $transfert->sourceLabel() }} → {{ $transfert->destLabel() }}</p>
-                                            <p class="text-xs text-gray-400 dark:text-gray-500">{{ $transfert->date_transfert?->format('d/m/Y') }} · {{ $transfert->typeLabel() }}</p>
+                                            <p class="text-xs text-gray-400 dark:text-gray-500">{{ $transfert->date_mouvement?->format('d/m/Y') }} · {{ $transfert->typeLabel() }}</p>
                                         </div>
                                         <span class="text-sm font-mono font-medium text-gray-900 dark:text-gray-100">{{ number_format($transfert->montant, 2) }}</span>
                                     </div>

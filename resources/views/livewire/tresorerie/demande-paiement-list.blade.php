@@ -4,10 +4,47 @@
             <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Demandes de paiement</h1>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Workflow de validation des paiements</p>
         </div>
-        <button wire:click="$dispatch('openCreateDemandePaiement')" class="inline-flex items-center px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            Nouvelle demande
-        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+            <button @click="window.print()" title="Imprimer la liste filtrée" class="inline-flex items-center px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                Imprimer
+            </button>
+            <a href="{{ $this->urlExportExcel() }}" title="Exporter la liste filtrée en Excel" class="inline-flex items-center px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-sm font-medium text-emerald-700 dark:text-emerald-300 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                Excel
+            </a>
+            <a href="{{ $this->urlExportPdf() }}" title="Exporter la liste filtrée en PDF" class="inline-flex items-center px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-sm font-medium text-red-700 dark:text-red-300 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2zm5-11l-4 4m0-4l4 4"/></svg>
+                PDF
+            </a>
+            <button wire:click="$dispatch('openCreateDemandePaiement')" class="inline-flex items-center px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Nouvelle demande
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5">
+            <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Total demandes</p>
+            <p class="text-2xl font-bold font-mono text-gray-900 dark:text-white mt-2">{{ number_format($stats['total']) }}</p>
+            <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">sur la sélection filtrée</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5">
+            <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Montant total</p>
+            <p class="text-2xl font-bold font-mono text-gray-900 dark:text-white mt-2">{{ number_format($stats['montant_total'], 2) }}</p>
+            <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">cumul des montants</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5">
+            <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">En attente de validation</p>
+            <p class="text-2xl font-bold font-mono text-amber-600 dark:text-amber-400 mt-2">{{ number_format($stats['en_attente'], 2) }}</p>
+            <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">brouillons → direction</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5">
+            <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Payées / clôturées</p>
+            <p class="text-2xl font-bold font-mono text-green-600 dark:text-green-400 mt-2">{{ number_format($stats['payees'], 2) }}</p>
+            <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">{{ $stats['rejetees'] }} demande(s) rejetée(s)</p>
+        </div>
     </div>
 
     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
@@ -21,25 +58,18 @@
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Statut</label>
                     <select wire:model.change="selectedStatut" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
                         <option value="">Tous</option>
-                        <option value="BROUILLON">Brouillon</option>
-                        <option value="SOUMIS">Soumis</option>
-                        <option value="VALIDE_RESPONSABLE">Validé responsable</option>
-                        <option value="VALIDE_FINANCE">Validé finances</option>
-                        <option value="VALIDE_DIRECTION">Validé direction</option>
-                        <option value="PAYE">Payé</option>
-                        <option value="REJETE">Rejeté</option>
+                        @foreach($this->statuts as $val => $lib)
+                            <option value="{{ $val }}">{{ $lib }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Type</label>
                     <select wire:model.change="selectedType" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
                         <option value="">Tous</option>
-                        <option value="fournisseur">Fournisseur</option>
-                        <option value="salaire">Salaire</option>
-                        <option value="avance">Avance</option>
-                        <option value="frais">Frais</option>
-                        <option value="investissement">Investissement</option>
-                        <option value="autre">Autre</option>
+                        @foreach($this->typesPaiement as $val => $lib)
+                            <option value="{{ $val }}">{{ $lib }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
@@ -103,6 +133,9 @@
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex items-center justify-end space-x-1">
+                                    <a href="{{ route('tresorerie.demandes-paiement.show', $d->id) }}" title="Voir la fiche détaillée" class="px-2 py-1 text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0zm9 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    </a>
                                     @if($d->statut === 'BROUILLON')
                                         <button wire:click="soumettre({{ $d->id }})" wire:confirm="Soumettre cette demande ?" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-medium rounded-lg dark:bg-blue-900/30 dark:text-blue-300 dark:hover:bg-blue-900/50">Soumettre</button>
                                     @endif

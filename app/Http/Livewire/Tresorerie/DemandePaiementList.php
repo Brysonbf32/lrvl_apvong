@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Tresorerie;
 
 use App\Domain\Tresorerie\Models\DemandePaiement;
 use App\Services\PaymentWorkflow;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -24,6 +25,30 @@ class DemandePaiementList extends Component
     public function updatingSelectedStatut(): void { $this->resetPage(); }
     public function updatingSelectedType(): void { $this->resetPage(); }
     public function filter(): void { $this->resetPage(); }
+
+    #[Computed(persist: false)]
+    public function typesPaiement(): array
+    {
+        return DemandePaiement::typesPaiement();
+    }
+
+    #[Computed(persist: false)]
+    public function statuts(): array
+    {
+        return [
+            'BROUILLON' => 'Brouillon',
+            'SOUMIS' => 'Soumis',
+            'VALIDE_RESPONSABLE' => 'Validé responsable',
+            'VALIDE_FINANCE' => 'Validé finances',
+            'VALIDE_DIRECTION' => 'Validé direction',
+            'DECAISSE' => 'Payé',
+            'COMPTABILISE' => 'Comptabilisé',
+            'CLOTURE' => 'Clôturé',
+            'REJETE_RESPONSABLE' => 'Rejeté (responsable)',
+            'REJETE_FINANCE' => 'Rejeté (finances)',
+            'REJETE_DIRECTION' => 'Rejeté (direction)',
+        ];
+    }
 
     #[On('demande-paiement-saved')]
     public function refreshList(): void {}
@@ -98,6 +123,31 @@ class DemandePaiementList extends Component
         $this->dispatch('notify', type: 'success', message: 'Demande supprimée.');
     }
 
+    // ===== EXPORTS =====
+
+    public function parametresExport(array $extra = []): array
+    {
+        $params = array_filter([
+            'search' => $this->search,
+            'selectedStatut' => $this->selectedStatut,
+            'selectedType' => $this->selectedType,
+            'dateFrom' => $this->dateFrom,
+            'dateTo' => $this->dateTo,
+        ], fn ($v) => $v !== '' && $v !== null && $v !== 0 && $v !== '0');
+
+        return array_merge($params, $extra);
+    }
+
+    public function urlExportPdf(): string
+    {
+        return route('tresorerie.demandes-paiement.export-pdf', $this->parametresExport());
+    }
+
+    public function urlExportExcel(): string
+    {
+        return route('tresorerie.demandes-paiement.export-excel', $this->parametresExport());
+    }
+
     public function render()
     {
         $query = DemandePaiement::with([
@@ -120,7 +170,17 @@ class DemandePaiementList extends Component
 
         $demandes = $query->orderByDesc('date_demande')->paginate(10);
 
-        return view('livewire.tresorerie.demande-paiement-list', compact('demandes'))
+        $base = (clone $query)->getQuery();
+
+        $stats = [
+            'total' => (int) (clone $base)->count(),
+            'montant_total' => (float) (clone $base)->sum('montant'),
+            'en_attente' => (float) (clone $base)->whereIn('statut', ['BROUILLON', 'SOUMIS', 'VALIDE_RESPONSABLE', 'VALIDE_FINANCE', 'VALIDE_DIRECTION'])->sum('montant'),
+            'payees' => (float) (clone $base)->whereIn('statut', ['DECAISSE', 'COMPTABILISE', 'CLOTURE'])->sum('montant'),
+            'rejetees' => (int) (clone $base)->where('statut', 'like', 'REJETE_%')->count(),
+        ];
+
+        return view('livewire.tresorerie.demande-paiement-list', compact('demandes', 'stats'))
             ->layout('layouts.erp');
     }
 }

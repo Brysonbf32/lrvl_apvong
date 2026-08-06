@@ -38,6 +38,9 @@ enum SourceModule: string
     case TRANSFERT_SORTIE = 'TRANSFERT_SORTIE';
     case DIVERS_SORTIE = 'DIVERS_SORTIE';
 
+    // Transferts (modèle unifié)
+    case TRANSFERT = 'TRANSFERT';
+
     public function label(): string
     {
         return match ($this) {
@@ -69,6 +72,7 @@ enum SourceModule: string
             self::AJUSTEMENT_SORTIE => 'Ajustement (Sortie)',
             self::TRANSFERT_SORTIE => 'Transfert (Sortie)',
             self::DIVERS_SORTIE => 'Autre Décaissement',
+            self::TRANSFERT => 'Transfert Interne',
         };
     }
 
@@ -103,6 +107,7 @@ enum SourceModule: string
             self::AJUSTEMENT_SORTIE => '⚖️',
             self::TRANSFERT_SORTIE => '📤',
             self::DIVERS_SORTIE => '📄',
+            self::TRANSFERT => '🔄',
         };
     }
 
@@ -114,6 +119,11 @@ enum SourceModule: string
     public function estDecaissement(): bool
     {
         return in_array($this, self::decaissements());
+    }
+
+    public function estTransfert(): bool
+    {
+        return $this === self::TRANSFERT;
     }
 
     public static function encaissements(): array
@@ -158,7 +168,11 @@ enum SourceModule: string
 
     public static function typesPour(string $typeMouvement): array
     {
-        return $typeMouvement === 'encaissement' ? self::encaissements() : self::decaissements();
+        return match ($typeMouvement) {
+            'ENCASHMENT' => self::encaissements(),
+            'TRANSFER' => [self::TRANSFERT],
+            default => self::decaissements(),
+        };
     }
 
     /** Retourne le compte comptable SYSCOHADA par défaut pour cette provenance */
@@ -192,6 +206,7 @@ enum SourceModule: string
             self::AJUSTEMENT_SORTIE => '101',
             self::TRANSFERT_SORTIE => '101',
             self::DIVERS_SORTIE => '511',
+            self::TRANSFERT => '101',
         };
     }
 }

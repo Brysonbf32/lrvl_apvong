@@ -175,7 +175,7 @@
     <!-- ===== PIED DE PAGE ===== -->
     <div class="document-footer">
         <div class="left">
-            Document généré par l'ERP le {{ ($date_impression ?? now())->format('d/m/Y à H:i') }}
+            Document généré par l'ERP le {{ \Illuminate\Support\Carbon::parse($date_impression ?? now())->format('d/m/Y à H:i') }}
             @if($generateur)
                 par {{ $generateur->prenom ?? '' }} {{ $generateur->nom ?? '' }}
             @endif

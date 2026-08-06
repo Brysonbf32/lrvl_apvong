@@ -78,7 +78,7 @@ class Caisse extends Model
     public function encaissementsJour(): float
     {
         return (float) $this->mouvements()
-            ->where('type_mouvement', 'encaissement')
+            ->where('type_mouvement', MouvementTresorerie::TYPE_ENCASHMENT)
             ->whereDate('date_mouvement', now())
             ->sum('montant');
     }
@@ -86,7 +86,7 @@ class Caisse extends Model
     public function decaissementsJour(): float
     {
         return (float) $this->mouvements()
-            ->where('type_mouvement', 'decaissement')
+            ->where('type_mouvement', MouvementTresorerie::TYPE_DISBURSEMENT)
             ->whereDate('date_mouvement', now())
             ->sum('montant');
     }
@@ -105,9 +105,13 @@ class Caisse extends Model
 
     public function updateSolde(): void
     {
+        $faId = (int) ($this->financialAccount()?->id ?? 0);
+        $entrees = "CASE WHEN type_mouvement = '" . MouvementTresorerie::TYPE_ENCASHMENT . "'" . ($faId ? " OR (type_mouvement = '" . MouvementTresorerie::TYPE_TRANSFER . "' AND financial_account_dest_id = {$faId})" : '') . " THEN montant ELSE 0 END";
+        $sorties = "CASE WHEN type_mouvement = '" . MouvementTresorerie::TYPE_DISBURSEMENT . "'" . ($faId ? " OR (type_mouvement = '" . MouvementTresorerie::TYPE_TRANSFER . "' AND financial_account_id = {$faId})" : '') . " THEN montant ELSE 0 END";
+
         $solde = (float) $this->mouvements()
             ->where('statut', 'valide')
-            ->select(DB::raw("SUM(CASE WHEN type_mouvement IN ('encaissement','virement_in') THEN montant ELSE 0 END) - SUM(CASE WHEN type_mouvement IN ('decaissement','virement_out') THEN montant ELSE 0 END) as solde"))
+            ->selectRaw("SUM({$entrees}) - SUM({$sorties}) as solde")
             ->value('solde');
 
         $this->update(['solde_actuel' => $solde + $this->solde_ouverture]);

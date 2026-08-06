@@ -77,9 +77,11 @@ class FinancialAccount extends Model
         return $this->belongsTo(Devise::class);
     }
 
-    public function mouvements(): HasMany
+    public function mouvements()
     {
-        return $this->hasMany(MouvementTresorerie::class, 'financial_account_id');
+        return MouvementTresorerie::query()
+            ->where('financial_account_id', $this->id)
+            ->orWhere('financial_account_dest_id', $this->id);
     }
 
     public function transfertsSource(): HasMany
@@ -175,16 +177,22 @@ class FinancialAccount extends Model
     public function encaissementsJour(): float
     {
         return (float) $this->mouvements()
-            ->where('type_mouvement', 'encaissement')
+            ->where('statut', 'valide')
             ->whereDate('date_mouvement', now())
+            ->where(fn ($q) => $q->where('type_mouvement', MouvementTresorerie::TYPE_ENCASHMENT)
+                ->orWhere(fn ($q2) => $q2->where('type_mouvement', MouvementTresorerie::TYPE_TRANSFER)
+                    ->where('financial_account_dest_id', $this->id)))
             ->sum('montant');
     }
 
     public function decaissementsJour(): float
     {
         return (float) $this->mouvements()
-            ->where('type_mouvement', 'decaissement')
+            ->where('statut', 'valide')
             ->whereDate('date_mouvement', now())
+            ->where(fn ($q) => $q->where('type_mouvement', MouvementTresorerie::TYPE_DISBURSEMENT)
+                ->orWhere(fn ($q2) => $q2->where('type_mouvement', MouvementTresorerie::TYPE_TRANSFER)
+                    ->where('financial_account_id', $this->id)))
             ->sum('montant');
     }
 
@@ -202,9 +210,13 @@ class FinancialAccount extends Model
 
     public function updateSolde(): void
     {
+        $id = (int) $this->id;
+        $entrees = "CASE WHEN type_mouvement = '" . MouvementTresorerie::TYPE_ENCASHMENT . "' OR (type_mouvement = '" . MouvementTresorerie::TYPE_TRANSFER . "' AND financial_account_dest_id = {$id}) THEN montant ELSE 0 END";
+        $sorties = "CASE WHEN type_mouvement = '" . MouvementTresorerie::TYPE_DISBURSEMENT . "' OR (type_mouvement = '" . MouvementTresorerie::TYPE_TRANSFER . "' AND financial_account_id = {$id}) THEN montant ELSE 0 END";
+
         $solde = (float) $this->mouvements()
             ->where('statut', 'valide')
-            ->select(DB::raw("SUM(CASE WHEN type_mouvement IN ('encaissement','virement_in') THEN montant ELSE 0 END) - SUM(CASE WHEN type_mouvement IN ('decaissement','virement_out') THEN montant ELSE 0 END) as solde"))
+            ->selectRaw("SUM({$entrees}) - SUM({$sorties}) as solde")
             ->value('solde');
 
         $this->update(['solde_actuel' => $solde + $this->solde_ouverture]);

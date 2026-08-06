@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Domain\Tresorerie\Models;
 
 use App\Domain\Core\Models\HasAutoReference;
+use App\Models\Document;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class DemandePaiement extends Model
@@ -89,6 +91,30 @@ class DemandePaiement extends Model
         return $this->belongsTo(MouvementTresorerie::class, 'mouvement_id');
     }
 
+    public function projet(): BelongsTo
+    {
+        return $this->belongsTo(Financement::class, 'projet_id');
+    }
+
+    public function compteComptable(): BelongsTo
+    {
+        return $this->belongsTo(\App\Domain\Comptabilite\Models\PlanComptable::class, 'compte_comptable_id');
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class, 'enregistrement_id')
+            ->where('table_cible', 'demandes_paiement')
+            ->orderByDesc('created_at');
+    }
+
+    public function auditTrails(): HasMany
+    {
+        return $this->hasMany(\App\Models\AuditTrail::class, 'enregistrement_id')
+            ->where('table_cible', 'demandes_paiement')
+            ->orderByDesc('created_at');
+    }
+
     public function soumisPar(): BelongsTo
     {
         return $this->belongsTo(User::class, 'soumis_par');
@@ -158,7 +184,6 @@ class DemandePaiement extends Model
     {
         return [
             'fournisseur' => 'Fournisseur',
-            'employe' => 'Paiement Employé',
             'mission' => 'Mission',
             'carburant' => 'Carburant',
             'internet' => 'Internet',

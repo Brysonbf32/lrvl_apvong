@@ -25,24 +25,37 @@ Route::middleware(['auth'])->group(function () {
 
     // Trésorerie
     Route::prefix('tresorerie')->name('tresorerie.')->middleware('permission:tresorerie.caisse.lister')->group(function () {
-        Route::redirect('caisses', '/tresorerie/comptes/liste')->name('caisses');
-        Route::redirect('banques', '/tresorerie/comptes/liste')->name('banques');
+        Route::redirect('caisses', '/tresorerie/comptes/liste/caisses')->name('caisses');
+        Route::redirect('banques', '/tresorerie/comptes/liste/banques')->name('banques');
         Route::get('comptes', \App\Http\Livewire\Tresorerie\ComptesFinanciers::class)->name('comptes');
-        Route::get('comptes/liste', \App\Http\Livewire\Tresorerie\CompteFinancierList::class)->name('comptes.liste');
+        Route::get('comptes/liste/{type?}', \App\Http\Livewire\Tresorerie\CompteFinancierList::class)->whereIn('type', ['caisses', 'banques'])->name('comptes.liste');
+        // Relevé de compte + exports de la liste
+        Route::get('comptes/releve/{compte}', [\App\Http\Controllers\Tresorerie\CompteFinancierExportController::class, 'releve'])->name('comptes.releve');
+        Route::get('comptes/export/pdf', [\App\Http\Controllers\Tresorerie\CompteFinancierExportController::class, 'exportPdf'])->name('comptes.export-pdf');
+        Route::get('comptes/export/excel', [\App\Http\Controllers\Tresorerie\CompteFinancierExportController::class, 'exportExcel'])->name('comptes.export-excel');
         Route::get('comptes/{compte}', \App\Http\Livewire\Tresorerie\CompteFinancierDetail::class)->name('comptes.show');
         Route::view('journal', 'livewire.tresorerie.mouvements')->name('journal');
-        Route::view('encaissements', 'livewire.tresorerie.encaissements')->name('encaissements');
-        Route::view('decaissements', 'livewire.tresorerie.decaissements')->name('decaissements');
-        Route::view('transferts', 'livewire.tresorerie.transferts')->name('transferts');
-        Route::view('rapprochements', 'livewire.tresorerie.rapprochements')->name('rapprochements');
+        Route::redirect('encaissements', '/tresorerie/mouvements?selectedType=ENCASHMENT')->name('encaissements');
+        Route::redirect('decaissements', '/tresorerie/mouvements?selectedType=DISBURSEMENT')->name('decaissements');
+        Route::redirect('transferts', '/tresorerie/mouvements?selectedType=TRANSFER')->name('transferts');
         Route::view('bailleurs', 'livewire.tresorerie.bailleurs')->name('bailleurs');
         Route::view('financements', 'livewire.tresorerie.financements')->name('financements');
         Route::view('agr', 'livewire.tresorerie.agr')->name('agr');
         Route::view('demandes-paiement', 'livewire.tresorerie.demandes-paiement')->name('demandes-paiement');
+        // Demande de paiement : exports + fiche + détail
+        Route::get('demandes-paiement/export/pdf', [\App\Http\Controllers\Tresorerie\DemandePaiementExportController::class, 'exportPdf'])->name('demandes-paiement.export-pdf');
+        Route::get('demandes-paiement/export/excel', [\App\Http\Controllers\Tresorerie\DemandePaiementExportController::class, 'exportExcel'])->name('demandes-paiement.export-excel');
+        Route::get('demandes-paiement/fiche/{id}', [\App\Http\Controllers\Tresorerie\DemandePaiementExportController::class, 'fiche'])->name('demandes-paiement.fiche');
+        Route::get('demandes-paiement/{demande}', \App\Http\Livewire\Tresorerie\DemandePaiementDetail::class)->name('demandes-paiement.show');
+        // Bulletin individuel (impression / PDF)
+        Route::get('mouvements/bulletin/{id}', [\App\Http\Controllers\Tresorerie\MouvementExportController::class, 'bulletin'])->middleware('permission:tresorerie.mouvement.lister')->name('mouvements.bulletin');
+        // Exports de la liste (filtrée ou sélection)
+        Route::get('mouvements/export/pdf', [\App\Http\Controllers\Tresorerie\MouvementExportController::class, 'exportPdf'])->middleware('permission:tresorerie.mouvement.lister')->name('mouvements.export-pdf');
+        Route::get('mouvements/export/excel', [\App\Http\Controllers\Tresorerie\MouvementExportController::class, 'exportExcel'])->middleware('permission:tresorerie.mouvement.lister')->name('mouvements.export-excel');
         // Documents PDF (reçus & bons)
         Route::get('mouvements/{id}/pdf', [\App\Http\Controllers\Tresorerie\DocumentTresorerieController::class, 'mouvement'])->middleware('permission:tresorerie.caisse.lister')->name('mouvements.pdf');
-        // Backward compatibility
-        Route::view('mouvements', 'livewire.tresorerie.mouvements')->name('mouvements');
+        // Page unifiée (encaisse / décaissements / transferts)
+        Route::get('mouvements', \App\Http\Livewire\Tresorerie\MouvementTresorerieList::class)->middleware('permission:tresorerie.mouvement.lister')->name('mouvements');
     });
 
     // RH
