@@ -4,46 +4,42 @@ declare(strict_types=1);
 
 namespace App\Http\Livewire\Traits;
 
-use App\Domain\Tresorerie\Models\Banque;
-use App\Domain\Tresorerie\Models\Caisse;
+use App\Domain\Tresorerie\Models\FinancialAccount;
+use App\Domain\Tresorerie\Models\MouvementTresorerie;
 use Livewire\Attributes\Computed;
 
 trait HasBalance
 {
-    public ?int $balanceCaisseId = null;
-
-    public ?int $balanceBanqueId = null;
+    public ?int $balanceAccountId = null;
 
     #[Computed(persist: false)]
-    public function soldeCaisse(): float
+    public function soldeCompte(): float
     {
-        if (!$this->balanceCaisseId) return 0;
-        $caisse = Caisse::find($this->balanceCaisseId);
-        return $caisse ? (float) $caisse->solde_actuel : 0;
+        if (!$this->balanceAccountId) return 0;
+        $account = FinancialAccount::find($this->balanceAccountId);
+        return $account ? (float) $account->solde_actuel : 0;
     }
 
     #[Computed(persist: false)]
-    public function soldeBanque(): float
+    public function soldeDisponibleCompte(): float
     {
-        if (!$this->balanceBanqueId) return 0;
-        $banque = Banque::find($this->balanceBanqueId);
-        return $banque ? (float) $banque->solde_actuel : 0;
+        if (!$this->balanceAccountId) return 0;
+        $account = FinancialAccount::find($this->balanceAccountId);
+        return $account ? $account->soldeDisponible() : 0;
     }
 
     #[Computed(persist: false)]
-    public function dernierMouvementCaisse(): ?string
+    public function compteFinancier(): ?FinancialAccount
     {
-        if (!$this->balanceCaisseId) return null;
-        $last = \App\Domain\Tresorerie\Models\MouvementTresorerie::where('caisse_id', $this->balanceCaisseId)
-            ->orderByDesc('date_mouvement')->orderByDesc('id')->first();
-        return $last?->date_mouvement?->diffForHumans();
+        if (!$this->balanceAccountId) return null;
+        return FinancialAccount::find($this->balanceAccountId);
     }
 
     #[Computed(persist: false)]
-    public function dernierMouvementBanque(): ?string
+    public function dernierMouvement(): ?string
     {
-        if (!$this->balanceBanqueId) return null;
-        $last = \App\Domain\Tresorerie\Models\MouvementTresorerie::where('banque_id', $this->balanceBanqueId)
+        if (!$this->balanceAccountId) return null;
+        $last = MouvementTresorerie::where('financial_account_id', $this->balanceAccountId)
             ->orderByDesc('date_mouvement')->orderByDesc('id')->first();
         return $last?->date_mouvement?->diffForHumans();
     }
@@ -51,21 +47,14 @@ trait HasBalance
     #[Computed(persist: false)]
     public function mouvementsAujourdhui(): int
     {
-        $q = \App\Domain\Tresorerie\Models\MouvementTresorerie::whereDate('date_mouvement', now()->toDateString());
-        if ($this->balanceCaisseId) $q->where('caisse_id', $this->balanceCaisseId);
-        if ($this->balanceBanqueId) $q->where('banque_id', $this->balanceBanqueId);
-        return $q->count();
+        if (!$this->balanceAccountId) return 0;
+        return MouvementTresorerie::where('financial_account_id', $this->balanceAccountId)
+            ->whereDate('date_mouvement', now()->toDateString())
+            ->count();
     }
 
-    public function updatedBalanceCaisseId(): void
+    public function updatedBalanceAccountId(): void
     {
-        $this->balanceBanqueId = null;
-        unset($this->soldeCaisse, $this->dernierMouvementCaisse, $this->mouvementsAujourdhui);
-    }
-
-    public function updatedBalanceBanqueId(): void
-    {
-        $this->balanceCaisseId = null;
-        unset($this->soldeBanque, $this->dernierMouvementBanque, $this->mouvementsAujourdhui);
+        unset($this->soldeCompte, $this->soldeDisponibleCompte, $this->compteFinancier, $this->dernierMouvement, $this->mouvementsAujourdhui);
     }
 }

@@ -70,6 +70,11 @@ class Caisse extends Model
         return $this->hasMany(MouvementTresorerie::class, 'caisse_id');
     }
 
+    public function financialAccount()
+    {
+        return FinancialAccount::where('source_table', 'caisses')->where('source_id', $this->id)->first();
+    }
+
     public function encaissementsJour(): float
     {
         return (float) $this->mouvements()

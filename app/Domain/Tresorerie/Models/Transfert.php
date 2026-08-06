@@ -28,6 +28,8 @@ class Transfert extends Model
         'montant',
         'date_transfert',
         'heure_transfert',
+        'financial_account_source_id',
+        'financial_account_dest_id',
         'caisse_source_id',
         'banque_source_id',
         'caisse_dest_id',
@@ -51,6 +53,16 @@ class Transfert extends Model
             'heure_transfert' => 'datetime:H:i:s',
             'date_validation' => 'datetime',
         ];
+    }
+
+    public function financialAccountSource(): BelongsTo
+    {
+        return $this->belongsTo(FinancialAccount::class, 'financial_account_source_id');
+    }
+
+    public function financialAccountDest(): BelongsTo
+    {
+        return $this->belongsTo(FinancialAccount::class, 'financial_account_dest_id');
     }
 
     public function caisseSource(): BelongsTo
@@ -96,6 +108,7 @@ class Transfert extends Model
     public function sourceLabel(): string
     {
         return match (true) {
+            (bool) $this->financial_account_source_id => ($this->financialAccountSource?->displayName() ?? 'Compte #' . $this->financial_account_source_id),
             (bool) $this->caisse_source_id => ($this->caisseSource?->nom ?? 'Caisse #' . $this->caisse_source_id),
             (bool) $this->banque_source_id => ($this->banqueSource?->nom_banque ?? 'Banque #' . $this->banque_source_id),
             default => '—',
@@ -105,6 +118,7 @@ class Transfert extends Model
     public function destLabel(): string
     {
         return match (true) {
+            (bool) $this->financial_account_dest_id => ($this->financialAccountDest?->displayName() ?? 'Compte #' . $this->financial_account_dest_id),
             (bool) $this->caisse_dest_id => ($this->caisseDest?->nom ?? 'Caisse #' . $this->caisse_dest_id),
             (bool) $this->banque_dest_id => ($this->banqueDest?->nom_banque ?? 'Banque #' . $this->banque_dest_id),
             default => '—',

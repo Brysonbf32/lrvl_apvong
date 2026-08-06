@@ -8,45 +8,50 @@ use App\Domain\Tresorerie\Enums\SourceModule;
 use App\Domain\Tresorerie\Models\Banque;
 use App\Domain\Tresorerie\Models\Caisse;
 use App\Domain\Tresorerie\Models\DemandePaiement;
+use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Domain\Tresorerie\Models\MouvementTresorerie;
-use App\Events\CashPaid;
-use App\Events\CashReceived;
-use App\Models\Account;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class TreasuryService
 {
-    private ?int $banqueAccountId = null;
-    private ?int $caisseAccountId = null;
-
     public function __construct(
-        private readonly LedgerService $ledger,
-        private readonly AuditService $audit,
         private readonly FinancialPostingEngine $postingEngine,
-    ) {
-        $this->banqueAccountId = Account::byCode('111')->value('id');
-        $this->caisseAccountId = Account::byCode('101')->value('id');
-    }
+    ) {}
 
     // ===== SOLDES =====
 
+    public function soldeCompte(?int $accountId = null, ?string $date = null): float
+    {
+        $query = FinancialAccount::query();
+
+        if ($accountId) {
+            $query->where('id', $accountId);
+        }
+
+        return (float) $query->sum('solde_actuel');
+    }
+
     public function soldeBanque(?int $banqueId = null, ?string $date = null): float
     {
-        if ($this->banqueAccountId) {
-            return $this->ledger->balance($this->banqueAccountId, $date);
+        $query = FinancialAccount::bank();
+
+        if ($banqueId) {
+            $query->where('source_table', 'banques')->where('source_id', $banqueId);
         }
-        return (float) Banque::when($banqueId, fn($q) => $q->where('id', $banqueId))
-            ->sum('solde_actuel');
+
+        return (float) $query->sum('solde_actuel');
     }
 
     public function soldeCaisse(?int $caisseId = null, ?string $date = null): float
     {
-        if ($this->caisseAccountId) {
-            return $this->ledger->balance($this->caisseAccountId, $date);
+        $query = FinancialAccount::cash();
+
+        if ($caisseId) {
+            $query->where('source_table', 'caisses')->where('source_id', $caisseId);
         }
-        return (float) Caisse::when($caisseId, fn($q) => $q->where('id', $caisseId))
-            ->sum('solde_actuel');
+
+        return (float) $query->sum('solde_actuel');
     }
 
     public function soldeDisponible(?string $date = null): float
@@ -56,12 +61,12 @@ class TreasuryService
 
     public function soldeTotalCaisses(): float
     {
-        return (float) Caisse::where('statut', 'ACTIVE')->sum('solde_actuel');
+        return (float) FinancialAccount::cash()->where('statut', 'ACTIVE')->sum('solde_actuel');
     }
 
     public function soldeTotalBanques(): float
     {
-        return (float) Banque::where('statut', 'ACTIVE')->sum('solde_actuel');
+        return (float) FinancialAccount::bank()->where('statut', 'ACTIVE')->sum('solde_actuel');
     }
 
     // ===== MOUVEMENTS =====
@@ -70,6 +75,7 @@ class TreasuryService
         SourceModule $module,
         float $montant,
         string $date,
+        ?int $financialAccountId = null,
         ?int $caisseId = null,
         ?int $banqueId = null,
         ?string $motif = null,
@@ -83,11 +89,12 @@ class TreasuryService
         ?string $paymentMethod = null,
     ): MouvementTresorerie {
         $result = $this->postingEngine->process([
-            'posting_rule_code' => $caisseId ? 'TRES_ENC_CAISSE' : 'TRES_ENC_BANQUE',
+            'posting_rule_code' => $this->resoudreRegleComptabilisation($financialAccountId, $caisseId, $banqueId, 'encaissement'),
             'module' => 'TRESORERIE',
             'action' => 'ENCAISSEMENT',
             'montant' => $montant,
             'date_operation' => $date,
+            'financial_account_id' => $financialAccountId,
             'caisse_id' => $caisseId,
             'banque_id' => $banqueId,
             'sens' => 'entree',
@@ -107,7 +114,7 @@ class TreasuryService
         $mouvement = $result->mouvementId
             ? MouvementTresorerie::find($result->mouvementId)
             : $this->creerMouvementTresorerie(
-                'encaissement', $caisseId, $banqueId, $date, $montant,
+                'encaissement', $financialAccountId, $caisseId, $banqueId, $date, $montant,
                 $motif ?? $module->label(), $tiers, $reference,
                 $module, $sourceId, $sourceUrl, $accountId, $projectId, $paymentMethod, $userId
             );
@@ -119,6 +126,7 @@ class TreasuryService
         SourceModule $module,
         float $montant,
         string $date,
+        ?int $financialAccountId = null,
         ?int $caisseId = null,
         ?int $banqueId = null,
         ?string $motif = null,
@@ -132,11 +140,12 @@ class TreasuryService
         ?string $paymentMethod = null,
     ): MouvementTresorerie {
         $result = $this->postingEngine->process([
-            'posting_rule_code' => $caisseId ? 'TRES_DEC_CAISSE' : 'TRES_DEC_BANQUE',
+            'posting_rule_code' => $this->resoudreRegleComptabilisation($financialAccountId, $caisseId, $banqueId, 'decaissement'),
             'module' => 'TRESORERIE',
             'action' => 'DECAISSEMENT',
             'montant' => $montant,
             'date_operation' => $date,
+            'financial_account_id' => $financialAccountId,
             'caisse_id' => $caisseId,
             'banque_id' => $banqueId,
             'sens' => 'sortie',
@@ -156,7 +165,7 @@ class TreasuryService
         $mouvement = $result->mouvementId
             ? MouvementTresorerie::find($result->mouvementId)
             : $this->creerMouvementTresorerie(
-                'decaissement', $caisseId, $banqueId, $date, $montant,
+                'decaissement', $financialAccountId, $caisseId, $banqueId, $date, $montant,
                 $motif ?? $module->label(), $tiers, $reference,
                 $module, $sourceId, $sourceUrl, $accountId, $projectId, $paymentMethod, $userId
             );
@@ -164,11 +173,30 @@ class TreasuryService
         return $mouvement ?? MouvementTresorerie::where('reference', $result->postingNumber)->firstOrFail();
     }
 
+    public function validerSoldeCompte(int $accountId, string $type, float $montant): void
+    {
+        if ($type === 'encaissement') return;
+
+        $account = FinancialAccount::findOrFail($accountId);
+        if (!$account->estSuffisant($montant)) {
+            throw new \RuntimeException(
+                "Solde insuffisant sur le compte '" . $account->displayName() . "'. " .
+                "Disponible: " . number_format($account->soldeDisponible(), 2) . ", " .
+                "Requis: " . number_format($montant, 2)
+            );
+        }
+    }
+
     public function validerSolde(?int $caisseId, ?int $banqueId, string $type, float $montant): void
     {
         if ($type === 'encaissement') return;
 
         if ($caisseId) {
+            $accountId = FinancialAccount::where('source_table', 'caisses')->where('source_id', $caisseId)->value('id');
+            if ($accountId) {
+                $this->validerSoldeCompte((int) $accountId, $type, $montant);
+                return;
+            }
             $caisse = Caisse::findOrFail($caisseId);
             if (!$caisse->estSuffisant($montant)) {
                 throw new \RuntimeException(
@@ -178,6 +206,11 @@ class TreasuryService
                 );
             }
         } elseif ($banqueId) {
+            $accountId = FinancialAccount::where('source_table', 'banques')->where('source_id', $banqueId)->value('id');
+            if ($accountId) {
+                $this->validerSoldeCompte((int) $accountId, $type, $montant);
+                return;
+            }
             $banque = Banque::findOrFail($banqueId);
             if (!$banque->estSuffisant($montant)) {
                 throw new \RuntimeException(
@@ -292,7 +325,7 @@ class TreasuryService
     public function rechercher(array $filters = []): LengthAwarePaginator
     {
         $q = MouvementTresorerie::with([
-            'caisse', 'banque', 'creePar', 'validePar',
+            'financialAccount', 'caisse', 'banque', 'creePar', 'validePar',
             'compteComptable', 'employe', 'bailleur', 'ecriture',
         ]);
 
@@ -311,6 +344,7 @@ class TreasuryService
         if (!empty($filters['source_module'])) $q->where('source_module', $filters['source_module']);
         if (!empty($filters['banque_id'])) $q->where('banque_id', $filters['banque_id']);
         if (!empty($filters['caisse_id'])) $q->where('caisse_id', $filters['caisse_id']);
+        if (!empty($filters['financial_account_id'])) $q->where('financial_account_id', $filters['financial_account_id']);
         if (!empty($filters['project_id'])) $q->where('project_id', $filters['project_id']);
         if (!empty($filters['employee_id'])) $q->where('employee_id', $filters['employee_id']);
         if (!empty($filters['supplier_id'])) $q->where('supplier_id', $filters['supplier_id']);
@@ -332,19 +366,20 @@ class TreasuryService
     public function mouvementDetail(int $id): ?MouvementTresorerie
     {
         return MouvementTresorerie::with([
-            'caisse.responsable', 'banque.responsable', 'ecriture.lignes.compte',
+            'financialAccount', 'caisse.responsable', 'banque.responsable', 'ecriture.lignes.compte',
             'creePar', 'validePar', 'compteComptable', 'employe', 'bailleur',
         ])->find($id);
     }
 
     private function creerMouvementTresorerie(
-        string $type, ?int $caisseId, ?int $banqueId, string $date, float $montant,
+        string $type, ?int $financialAccountId, ?int $caisseId, ?int $banqueId, string $date, float $montant,
         string $motif, ?string $tiers, ?string $reference, SourceModule $module,
         ?int $sourceId, ?string $sourceUrl, ?int $accountId, ?int $projectId,
         ?string $paymentMethod, ?int $userId,
     ): MouvementTresorerie {
         return MouvementTresorerie::create([
             'type_mouvement' => $type,
+            'financial_account_id' => $financialAccountId,
             'caisse_id' => $caisseId,
             'banque_id' => $banqueId,
             'date_mouvement' => $date,
@@ -363,6 +398,21 @@ class TreasuryService
             'statut' => 'valide',
             'adresse_ip' => request()?->ip(),
         ]);
+    }
+
+    private function resoudreRegleComptabilisation(?int $financialAccountId, ?int $caisseId, ?int $banqueId, string $operation): string
+    {
+        if ($financialAccountId) {
+            $type = FinancialAccount::where('id', $financialAccountId)->value('type');
+        } elseif ($caisseId) {
+            $type = 'CASH';
+        } else {
+            $type = 'BANK';
+        }
+
+        $suffixe = $type === 'CASH' ? 'CAISSE' : 'BANQUE';
+
+        return $operation === 'encaissement' ? "TRES_ENC_{$suffixe}" : "TRES_DEC_{$suffixe}";
     }
 
     public function creerMouvementDepuisDemande(DemandePaiement $demande): MouvementTresorerie
@@ -388,6 +438,7 @@ class TreasuryService
             module: $module,
             montant: (float) $demande->montant,
             date: now()->format('Y-m-d'),
+            financialAccountId: $demande->financial_account_id,
             caisseId: $demande->caisse_id,
             banqueId: $demande->banque_id,
             motif: $demande->intitule,

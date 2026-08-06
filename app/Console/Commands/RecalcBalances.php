@@ -46,6 +46,12 @@ class RecalcBalances extends Command
             DB::table('banques')->where('id', $b->id)->update(['solde_actuel' => $correct]);
         }
 
+        $this->info('Recalculating financial account balances...');
+        foreach (\App\Domain\Tresorerie\Models\FinancialAccount::all() as $account) {
+            $account->updateSolde();
+            $this->line("  {$account->code} ({$account->nom}): solde_actuel={$account->solde_actuel}");
+        }
+
         $this->info('Done.');
     }
 }

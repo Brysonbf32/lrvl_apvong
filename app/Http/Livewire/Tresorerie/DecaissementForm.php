@@ -16,8 +16,7 @@ class DecaissementForm extends Component
     use \App\Http\Livewire\Traits\WithFinancialValidation;
 
     public ?int $mouvement_id = null;
-    public ?int $caisse_id = null;
-    public ?int $banque_id = null;
+    public ?int $financial_account_id = null;
     public string $date_mouvement = '';
     public string $montant = '';
     public string $tiers = '';
@@ -34,8 +33,7 @@ class DecaissementForm extends Component
     public bool $showModal = false;
 
     protected $rules = [
-        'caisse_id' => 'nullable|exists:caisses,id',
-        'banque_id' => 'nullable|exists:banques,id',
+        'financial_account_id' => 'required|exists:financial_accounts,id',
         'date_mouvement' => 'required|date|before_or_equal:today',
         'montant' => 'required|numeric|min:0.01',
         'tiers' => 'nullable|string|max:255',
@@ -51,8 +49,7 @@ class DecaissementForm extends Component
     ];
 
     protected $validationAttributes = [
-        'caisse_id' => 'caisse',
-        'banque_id' => 'banque',
+        'financial_account_id' => 'compte financier',
         'date_mouvement' => 'date de décaissement',
         'montant' => 'montant',
         'source_module' => 'provenance',
@@ -74,9 +71,7 @@ class DecaissementForm extends Component
     #[Computed(persist: false)]
     public function sourceSolde(): float
     {
-        if ($this->caisse_id) return $this->soldeCaisse;
-        if ($this->banque_id) return $this->soldeBanque;
-        return 0;
+        return $this->soldeCompte;
     }
 
     #[Computed(persist: false)]
@@ -86,18 +81,9 @@ class DecaissementForm extends Component
         return $montant > 0 && $montant > $this->sourceSolde;
     }
 
-    public function updatedCaisseId($value): void
+    public function updatedFinancialAccountId($value): void
     {
-        $this->balanceCaisseId = $value;
-        $this->banque_id = null;
-        $this->balanceBanqueId = null;
-    }
-
-    public function updatedBanqueId($value): void
-    {
-        $this->balanceBanqueId = $value;
-        $this->caisse_id = null;
-        $this->balanceCaisseId = null;
+        $this->balanceAccountId = $value;
     }
 
     #[On('openCreateDecaissement')]
@@ -110,10 +96,8 @@ class DecaissementForm extends Component
     public function resetForm(): void
     {
         $this->mouvement_id = null;
-        $this->caisse_id = null;
-        $this->banque_id = null;
-        $this->balanceCaisseId = null;
-        $this->balanceBanqueId = null;
+        $this->financial_account_id = null;
+        $this->balanceAccountId = null;
         $this->date_mouvement = now()->format('Y-m-d');
         $this->montant = '';
         $this->tiers = '';
@@ -133,11 +117,6 @@ class DecaissementForm extends Component
     public function save(TreasuryService $treasury): void
     {
         $this->validate();
-
-        if (!$this->caisse_id && !$this->banque_id) {
-            $this->addError('caisse_id', 'Sélectionnez une caisse ou une banque.');
-            return;
-        }
 
         if ($this->montantInsuffisant) {
             $this->dispatch('notify', type: 'error',
@@ -167,8 +146,7 @@ class DecaissementForm extends Component
                 module: SourceModule::tryFrom($this->source_module) ?? SourceModule::DIVERS_SORTIE,
                 montant: (float) $this->montant,
                 date: $this->date_mouvement,
-                caisseId: $this->caisse_id,
-                banqueId: $this->banque_id,
+                financialAccountId: $this->financial_account_id,
                 motif: $this->motif,
                 tiers: $this->tiers,
                 reference: $reference,
@@ -188,8 +166,7 @@ class DecaissementForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.decaissement-form', [
-            'caisses' => \App\Domain\Tresorerie\Models\Caisse::where('statut', 'ACTIVE')->orderBy('nom')->get(),
-            'banques' => \App\Domain\Tresorerie\Models\Banque::where('statut', 'ACTIVE')->orderBy('nom_banque')->get(),
+            'accounts' => \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
             'comptes' => \App\Models\Account::orderBy('code')->get(),
             'employes' => \App\Domain\RH\Models\Employe::orderBy('nom')->get(),
             'projets' => \App\Domain\Tresorerie\Models\Financement::orderBy('intitule')->get(),

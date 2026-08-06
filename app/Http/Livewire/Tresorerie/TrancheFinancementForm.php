@@ -30,9 +30,7 @@ class TrancheFinancementForm extends Component
 
     public string $statut = 'prevu';
 
-    public ?int $caisse_id = null;
-
-    public ?int $banque_id = null;
+    public ?int $financial_account_id = null;
 
     public string $mode = 'create';
 
@@ -44,8 +42,7 @@ class TrancheFinancementForm extends Component
         'date_prevue' => 'required|date',
         'statut' => 'required|string|in:prevu,debloque,annule',
         'numero_tranche' => 'required|string|max:50',
-        'caisse_id' => 'nullable|exists:caisses,id',
-        'banque_id' => 'nullable|exists:banques,id',
+        'financial_account_id' => 'nullable|exists:financial_accounts,id',
     ];
 
     protected $validationAttributes = [
@@ -53,22 +50,12 @@ class TrancheFinancementForm extends Component
         'montant_prevu' => 'montant prévu',
         'date_prevue' => 'date prévue',
         'numero_tranche' => 'numéro de tranche',
-        'caisse_id' => 'caisse de destination',
-        'banque_id' => 'banque de destination',
+        'financial_account_id' => 'compte de destination',
     ];
 
-    public function updatedCaisseId($value): void
+    public function updatedFinancialAccountId($value): void
     {
-        $this->balanceCaisseId = $value;
-        $this->banque_id = null;
-        $this->balanceBanqueId = null;
-    }
-
-    public function updatedBanqueId($value): void
-    {
-        $this->balanceBanqueId = $value;
-        $this->caisse_id = null;
-        $this->balanceCaisseId = null;
+        $this->balanceAccountId = $value;
     }
 
     #[Computed(persist: false)]
@@ -131,10 +118,8 @@ class TrancheFinancementForm extends Component
         $this->montant_prevu = '';
         $this->date_prevue = now()->format('Y-m-d');
         $this->statut = 'prevu';
-        $this->caisse_id = null;
-        $this->banque_id = null;
-        $this->balanceCaisseId = null;
-        $this->balanceBanqueId = null;
+        $this->financial_account_id = null;
+        $this->balanceAccountId = null;
         $this->mode = 'create';
         $this->resetErrorBag();
     }
@@ -144,8 +129,8 @@ class TrancheFinancementForm extends Component
         $this->validate();
 
         if ($this->mode === 'debloquer') {
-            if (!$this->caisse_id && !$this->banque_id) {
-                $this->addError('caisse_id', 'Sélectionnez une caisse ou une banque de destination.');
+            if (!$this->financial_account_id) {
+                $this->addError('financial_account_id', 'Sélectionnez un compte financier de destination.');
                 return;
             }
 
@@ -155,8 +140,7 @@ class TrancheFinancementForm extends Component
                 title: 'Débloquer la tranche',
                 message: "Confirmez le déblocage de la tranche {$this->numero_tranche} de " .
                     usd((float) $this->montant_prevu) . " ?\n\n" .
-                    "Financement : {$f?->reference_contrat} ({$f?->bailleur?->nom})\n" .
-                    "Destination : " . ($this->banque_id ? 'Banque' : 'Caisse') . "\n\n" .
+                    "Financement : {$f?->reference_contrat} ({$f?->bailleur?->nom})\n\n" .
                     "Un encaissement sera créé, l'écriture comptable générée (débit 111, crédit 401).",
                 type: 'info',
             );
@@ -186,7 +170,7 @@ class TrancheFinancementForm extends Component
             if ($this->tranche_id) {
                 $tranche = TrancheFinancement::findOrFail($this->tranche_id);
 
-                if ($this->mode === 'debloquer' && ($this->caisse_id || $this->banque_id)) {
+                if ($this->mode === 'debloquer' && $this->financial_account_id) {
                     $amount = (float) $this->montant_prevu;
                     $f = $this->financement;
                     $sourceUrl = request()?->url() . '?id=' . $this->financement_id;
@@ -195,8 +179,7 @@ class TrancheFinancementForm extends Component
                         module: SourceModule::TRANCHE_FINANCEMENT,
                         montant: $amount,
                         date: now()->format('Y-m-d'),
-                        caisseId: $this->caisse_id,
-                        banqueId: $this->banque_id,
+                        financialAccountId: $this->financial_account_id,
                         motif: 'Tranche reçue: ' . ($f?->reference_contrat ?? '') . ' - ' . $this->numero_tranche,
                         reference: ($f?->reference_contrat ?? '') . '-' . $this->numero_tranche,
                         sourceId: $this->financement_id,
@@ -220,8 +203,7 @@ class TrancheFinancementForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.tranche-financement-form', [
-            'caisses' => \App\Domain\Tresorerie\Models\Caisse::where('statut', 'ACTIVE')->orderBy('nom')->get(),
-            'banques' => \App\Domain\Tresorerie\Models\Banque::orderBy('nom_banque')->get(),
+            'accounts' => \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
         ]);
     }
 }

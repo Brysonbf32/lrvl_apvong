@@ -76,6 +76,11 @@ class Banque extends Model
         return $this->hasMany(RapprochementBancaire::class, 'banque_id');
     }
 
+    public function financialAccount()
+    {
+        return FinancialAccount::where('source_table', 'banques')->where('source_id', $this->id)->first();
+    }
+
     public function dernierMouvement(): ?MouvementTresorerie
     {
         return $this->mouvements()->latest('date_mouvement')->latest('id')->first();

@@ -31,8 +31,8 @@
                     @endif
 
                     @if ($this->soldeAchatInsuffisant)
-                        <x-alert type="error" title="Solde bancaire insuffisant" :dismissible="false">
-                            Solde : {{ usd($this->soldeBanque) }} – Montant : {{ usd($this->acquisitionMontant) }}
+                        <x-alert type="error" title="Solde du compte insuffisant" :dismissible="false">
+                            Solde : {{ usd($this->soldeCompte) }} – Montant : {{ usd($this->acquisitionMontant) }}
                         </x-alert>
                     @endif
 
@@ -44,8 +44,8 @@
                             iconBg="bg-indigo-100 dark:bg-indigo-900/30"
                             icon='<svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>' />
 
-                        @if ($banque_achat_id)
-                        <x-info-card label="Solde banque" :value="usd($this->soldeBanque)"
+                        @if ($financial_account_id)
+                        <x-info-card label="Solde compte" :value="usd($this->soldeCompte)"
                             :color="$this->soldeAchatInsuffisant ? 'text-red-600' : 'text-green-600'"
                             subtext="{{ $this->soldeAchatInsuffisant ? 'Insuffisant' : 'Suffisant' }}"
                             iconBg="bg-green-100 dark:bg-green-900/30"
@@ -98,14 +98,14 @@
 
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Banque d'achat</label>
-                            <select wire:model.live="banque_achat_id" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                                <option value="">Sélectionnez</option>
-                                @foreach($banques as $banque)
-                                    <option value="{{ $banque->id }}">{{ $banque->nom_banque }}</option>
-                                @endforeach
-                            </select>
-                            @error('banque_achat_id') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                            <x-financial-account-select
+                                model="financial_account_id"
+                                label="Compte bancaire d'achat"
+                                placeholder="Aucun compte"
+                                :accounts="$comptes"
+                                :allow-cash="false"
+                                help="Utilisé pour vérifier la disponibilité des fonds lors de l'acquisition." />
+                            @error('financial_account_id') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fournisseur</label>

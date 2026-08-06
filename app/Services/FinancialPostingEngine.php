@@ -16,6 +16,7 @@ use App\Domain\Core\Models\PostingRule;
 use App\Domain\Core\Models\BudgetControl;
 use App\Domain\Tresorerie\Models\Caisse;
 use App\Domain\Tresorerie\Models\Banque;
+use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Domain\Tresorerie\Models\MouvementTresorerie;
 use App\Domain\Tresorerie\Enums\SourceModule;
 use App\Models\Account;
@@ -108,20 +109,12 @@ class FinancialPostingEngine
                 );
             }
 
-            if (!($data['skip_cash_update'] ?? false)) {
-                if ($data['caisse_id'] ?? null) {
-                    $this->mettreAJourCaisse(
-                        (int) $data['caisse_id'],
-                        $montant,
-                        $data['sens'] ?? 'entree',
-                        $posting,
-                        $data
-                    );
-                }
+            $accountId = $this->resolveAccountId($data);
 
-                if ($data['banque_id'] ?? null) {
-                    $this->mettreAJourBanque(
-                        (int) $data['banque_id'],
+            if (!($data['skip_cash_update'] ?? false)) {
+                if ($accountId) {
+                    $this->mettreAJourCompteFinancier(
+                        $accountId,
                         $montant,
                         $data['sens'] ?? 'entree',
                         $posting,
@@ -156,6 +149,7 @@ class FinancialPostingEngine
             if (!($data['skip_cash_tracking'] ?? false)) {
                 $mouvement = MouvementTresorerie::create([
                 'type_mouvement' => $data['sens'] === 'sortie' ? 'decaissement' : 'encaissement',
+                'financial_account_id' => $accountId,
                 'caisse_id' => $data['caisse_id'] ?? null,
                 'banque_id' => $data['banque_id'] ?? null,
                 'date_mouvement' => $data['date_operation'] ?? now()->toDateString(),
@@ -252,7 +246,18 @@ class FinancialPostingEngine
         $sens = $data['sens'] ?? 'entree';
         if ($sens !== 'sortie') return;
 
-        if (isset($data['caisse_id'])) {
+        $accountId = $this->resolveAccountId($data);
+        if ($accountId) {
+            $account = FinancialAccount::find($accountId);
+            if ($account && !$account->estSuffisant($montant)) {
+                throw new \RuntimeException(
+                    "Solde insuffisant sur le compte '" . $account->displayName() . "'. " .
+                    "Disponible: " . number_format($account->soldeDisponible(), 2) . " USD"
+                );
+            }
+        }
+
+        if (isset($data['caisse_id']) && !$accountId) {
             $caisse = Caisse::find((int) $data['caisse_id']);
             if ($caisse && !$caisse->estSuffisant($montant)) {
                 throw new \RuntimeException(
@@ -261,7 +266,7 @@ class FinancialPostingEngine
             }
         }
 
-        if (isset($data['banque_id'])) {
+        if (isset($data['banque_id']) && !$accountId) {
             $banque = Banque::find((int) $data['banque_id']);
             if ($banque && !$banque->estSuffisant($montant)) {
                 throw new \RuntimeException(
@@ -271,22 +276,47 @@ class FinancialPostingEngine
         }
     }
 
-    private function mettreAJourCaisse(int $caisseId, float $montant, string $sens, FinancialPosting $posting, array $data): void
+    /**
+     * Résout l'identifiant du compte financier à partir des données transmises.
+     * Priorité : financial_account_id, puis caisse_id, puis banque_id.
+     */
+    public function resolveAccountId(array $data): ?int
     {
-        $caisse = Caisse::findOrFail($caisseId);
-        $soldeAvant = (float) $caisse->solde_actuel;
-        $soldeApres = $sens === 'entree' ? $soldeAvant + $montant : $soldeAvant - $montant;
+        if (!empty($data['financial_account_id'])) {
+            return (int) $data['financial_account_id'];
+        }
 
-        $caisse->update(['solde_actuel' => $soldeApres]);
+        if (!empty($data['caisse_id'])) {
+            return FinancialAccount::where('source_table', 'caisses')
+                ->where('source_id', (int) $data['caisse_id'])
+                ->value('id');
+        }
+
+        if (!empty($data['banque_id'])) {
+            return FinancialAccount::where('source_table', 'banques')
+                ->where('source_id', (int) $data['banque_id'])
+                ->value('id');
+        }
+
+        return null;
     }
 
-    private function mettreAJourBanque(int $banqueId, float $montant, string $sens, FinancialPosting $posting, array $data): void
+    private function mettreAJourCompteFinancier(int $accountId, float $montant, string $sens, FinancialPosting $posting, array $data): void
     {
-        $banque = Banque::findOrFail($banqueId);
-        $soldeAvant = (float) $banque->solde_actuel;
+        $account = FinancialAccount::findOrFail($accountId);
+        $soldeAvant = (float) $account->solde_actuel;
         $soldeApres = $sens === 'entree' ? $soldeAvant + $montant : $soldeAvant - $montant;
 
-        $banque->update(['solde_actuel' => $soldeApres]);
+        $account->update(['solde_actuel' => $soldeApres]);
+
+        // Maintien des anciens compteurs (compatibilité) si le compte provient d'une caisse/banque
+        if ($account->source_table === 'caisses' && $account->source_id) {
+            $caisse = Caisse::find($account->source_id);
+            $caisse?->update(['solde_actuel' => $soldeApres]);
+        } elseif ($account->source_table === 'banques' && $account->source_id) {
+            $banque = Banque::find($account->source_id);
+            $banque?->update(['solde_actuel' => $soldeApres]);
+        }
     }
 
     private function validatePeriodeComptable(string $date): void

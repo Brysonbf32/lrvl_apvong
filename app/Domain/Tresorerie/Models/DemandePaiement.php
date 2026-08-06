@@ -29,6 +29,7 @@ class DemandePaiement extends Model
         'date_souhaitee',
         'type_paiement',
         'beneficiaire',
+        'financial_account_id',
         'caisse_id',
         'banque_id',
         'fournisseur_id',
@@ -66,6 +67,11 @@ class DemandePaiement extends Model
             'date_validation_direction' => 'datetime',
             'meta_data' => 'array',
         ];
+    }
+
+    public function financialAccount(): BelongsTo
+    {
+        return $this->belongsTo(FinancialAccount::class, 'financial_account_id');
     }
 
     public function caisse(): BelongsTo

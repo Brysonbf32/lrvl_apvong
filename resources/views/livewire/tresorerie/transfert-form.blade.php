@@ -17,87 +17,39 @@
                     @endif
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Type de transfert <span class="text-red-500">*</span></label>
-                        <select wire:model.live="type_transfert" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                            <option value="caisse_to_caisse">Caisse → Caisse</option>
-                            <option value="caisse_to_banque">Caisse → Banque</option>
-                            <option value="banque_to_caisse">Banque → Caisse</option>
-                            <option value="banque_to_banque">Banque → Banque</option>
-                        </select>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date <span class="text-red-500">*</span></label>
-                            <input type="date" wire:model="date_transfert" readonly class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-600 text-gray-500 dark:text-gray-400 px-3 py-2 text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Référence auto</label>
-                            <input type="text" value="{{ $this->prochaineReference }}" readonly class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-600 text-gray-500 dark:text-gray-400 px-3 py-2 text-sm font-mono">
-                        </div>
-                    </div>
-
-                    <div>
                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Montant <span class="text-red-500">*</span></label>
-                        <input type="number" step="0.01" min="0.01" wire:model="montant" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <input type="number" step="0.01" min="0.01" wire:model.live="montant" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     </div>
 
-                    @if (str_starts_with($type_transfert, 'caisse'))
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Caisse source <span class="text-red-500">*</span></label>
-                        <select wire:model.live="caisse_source_id" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                            <option value="">Sélectionnez</option>
-                            @foreach($caisses as $caisse)
-                                <option value="{{ $caisse->id }}">{{ $caisse->code }} - {{ $caisse->nom }} ({{ usd($caisse->solde_actuel) }})</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    @endif
+                    <x-financial-account-select
+                        model="financial_account_source_id"
+                        :accounts="$accounts"
+                        label="Compte source"
+                        placeholder="Sélectionnez le compte de départ"
+                        required
+                        help="Le solde source est vérifié en temps réel." />
 
-                    @if (str_starts_with($type_transfert, 'banque'))
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Banque source <span class="text-red-500">*</span></label>
-                        <select wire:model.live="banque_source_id" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                            <option value="">Sélectionnez</option>
-                            @foreach($banques as $banque)
-                                <option value="{{ $banque->id }}">{{ $banque->code }} - {{ $banque->nom_banque }} ({{ usd($banque->solde_actuel) }})</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    @endif
-
-                    @if (str_ends_with($type_transfert, 'caisse'))
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Caisse destination <span class="text-red-500">*</span></label>
-                        <select wire:model.live="caisse_dest_id" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                            <option value="">Sélectionnez</option>
-                            @foreach($caisses as $caisse)
-                                <option value="{{ $caisse->id }}">{{ $caisse->code }} - {{ $caisse->nom }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    @endif
-
-                    @if (str_ends_with($type_transfert, 'banque'))
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Banque destination <span class="text-red-500">*</span></label>
-                        <select wire:model.live="banque_dest_id" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                            <option value="">Sélectionnez</option>
-                            @foreach($banques as $banque)
-                                <option value="{{ $banque->id }}">{{ $banque->code }} - {{ $banque->nom_banque }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    @endif
-
-                    @if ($caisse_source_id || $banque_source_id)
+                    @if ($financial_account_source_id)
                     <div class="bg-blue-50 dark:bg-blue-900/10 rounded-lg p-3">
                         <div class="flex items-center justify-between">
                             <span class="text-sm text-gray-600 dark:text-gray-400">Solde source disponible</span>
-                            <span class="text-lg font-bold text-blue-600 dark:text-blue-400">
-                                {{ usd($caisse_source_id ? $this->soldeCaisse : $this->soldeBanque) }}
-                            </span>
+                            <span class="text-lg font-bold text-blue-600 dark:text-blue-400">{{ usd($this->soldeDisponibleCompte) }}</span>
                         </div>
+                    </div>
+                    @endif
+
+                    <x-financial-account-select
+                        model="financial_account_dest_id"
+                        :accounts="$accounts"
+                        label="Compte destination"
+                        placeholder="Sélectionnez le compte d'arrivée"
+                        required
+                        help="Le compte destination doit être différent du compte source." />
+
+                    @if ($montant && $financial_account_source_id && $montant > $this->soldeDisponibleCompte)
+                    <div class="bg-red-50 dark:bg-red-900/20 border border-red-400 dark:border-red-600 rounded-lg p-3 text-sm">
+                        <span class="font-semibold text-red-800 dark:text-red-300">FONDS INSUFFISANTS</span>
+                        <span class="text-red-700 dark:text-red-400"> — Solde disponible : {{ usd($this->soldeDisponibleCompte) }}, Montant demandé : {{ usd((float) $montant) }}</span>
                     </div>
                     @endif
 

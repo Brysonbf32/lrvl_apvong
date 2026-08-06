@@ -14,6 +14,7 @@ class RapprochementBancaire extends Model
     protected $table = 'rapprochements_bancaires';
 
     protected $fillable = [
+        'financial_account_id',
         'banque_id',
         'periode',
         'solde_bancaire',
@@ -26,6 +27,11 @@ class RapprochementBancaire extends Model
     public function banque(): BelongsTo
     {
         return $this->belongsTo(Banque::class);
+    }
+
+    public function financialAccount(): BelongsTo
+    {
+        return $this->belongsTo(FinancialAccount::class, 'financial_account_id');
     }
 
     public function effectuePar(): BelongsTo

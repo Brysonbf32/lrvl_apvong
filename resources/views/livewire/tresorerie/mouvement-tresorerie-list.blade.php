@@ -48,21 +48,21 @@
 
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-3">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Caisse</label>
-                    <select wire:model.change="caisseFilterId" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                        <option value="">Toutes</option>
-                        @foreach($this->caisses as $caisse)
-                            <option value="{{ $caisse->id }}">{{ $caisse->nom }}</option>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Compte financier</label>
+                    <select wire:model.change="compteFilterId" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">Tous les comptes</option>
+                        @foreach($this->comptes as $compte)
+                            <option value="{{ $compte->id }}">{{ $compte->estBanque() ? '🏦' : '💵' }} {{ $compte->nom }} ({{ $compte->code }})</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Banque</label>
-                    <select wire:model.change="banqueFilterId" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                        <option value="">Toutes</option>
-                        @foreach($this->banques as $banque)
-                            <option value="{{ $banque->id }}">{{ $banque->nom_banque }}</option>
-                        @endforeach
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Type</label>
+                    <select wire:model.change="selectedType" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">Tous</option>
+                        <option value="encaissement">Encaissement</option>
+                        <option value="decaissement">D&eacute;caissement</option>
+                        <option value="virement">Virement</option>
                     </select>
                 </div>
                 <div>
@@ -207,7 +207,7 @@
         </div>
     </div>
 
-    <div wire:loading wire:target="search, selectedType, selectedStatut, selectedSource, caisseFilterId, banqueFilterId, dateFrom, dateTo, filter" class="fixed inset-0 bg-black/20 z-40 flex items-center justify-center">
+    <div wire:loading wire:target="search, selectedType, selectedStatut, selectedSource, compteFilterId, dateFrom, dateTo, filter" class="fixed inset-0 bg-black/20 z-40 flex items-center justify-center">
         <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 flex items-center space-x-3">
             <svg class="animate-spin h-5 w-5 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
             <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Chargement...</span>

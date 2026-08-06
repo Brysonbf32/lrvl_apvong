@@ -47,7 +47,7 @@ class RapprochementBancaireList extends Component
 
     public function render()
     {
-        $query = RapprochementBancaire::with(['banque', 'effectuePar']);
+        $query = RapprochementBancaire::with(['banque', 'financialAccount', 'effectuePar']);
 
         if ($this->search) {
             $query->where(function ($q) {

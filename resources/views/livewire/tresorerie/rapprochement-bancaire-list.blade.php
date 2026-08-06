@@ -54,8 +54,8 @@
                                         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10l9-6 9 6M4 10v9a1 1 0 001 1h14a1 1 0 001-1v-9M8 14h8M8 17h5"/></svg>
                                     </div>
                                     <div class="min-w-0">
-                                        <p class="truncate font-semibold text-gray-900 dark:text-gray-100">{{ $rapprochement->banque?->nom_banque ?? 'Compte non renseigné' }}</p>
-                                        <p class="mt-0.5 font-mono text-xs text-gray-500 dark:text-gray-400">{{ $rapprochement->banque?->numero_compte ?? 'Numéro indisponible' }}</p>
+                                        <p class="truncate font-semibold text-gray-900 dark:text-gray-100">{{ $rapprochement->financialAccount?->displayName() ?? $rapprochement->banque?->nom_banque ?? 'Compte non renseigné' }}</p>
+                                        <p class="mt-0.5 font-mono text-xs text-gray-500 dark:text-gray-400">{{ $rapprochement->financialAccount?->numero_compte ?? $rapprochement->banque?->numero_compte ?? 'Numéro indisponible' }}</p>
                                     </div>
                                 </div>
                             </td>

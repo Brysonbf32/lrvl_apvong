@@ -20,9 +20,7 @@ class MouvementTresorerieForm extends Component
 
     public string $type_mouvement = 'encaissement';
 
-    public ?int $caisse_id = null;
-
-    public ?int $banque_id = null;
+    public ?int $financial_account_id = null;
 
     public string $date_mouvement = '';
 
@@ -52,8 +50,7 @@ class MouvementTresorerieForm extends Component
 
     protected $rules = [
         'type_mouvement' => 'required|string|in:encaissement,decaissement,virement',
-        'caisse_id' => 'nullable|exists:caisses,id',
-        'banque_id' => 'nullable|exists:banques,id',
+        'financial_account_id' => 'required|exists:financial_accounts,id',
         'date_mouvement' => 'required|date|before_or_equal:today',
         'montant' => 'required|numeric|min:0.01',
         'tiers' => 'nullable|string|max:255',
@@ -69,8 +66,7 @@ class MouvementTresorerieForm extends Component
     ];
 
     protected $validationAttributes = [
-        'caisse_id' => 'caisse',
-        'banque_id' => 'banque',
+        'financial_account_id' => 'compte financier',
         'date_mouvement' => 'date de mouvement',
         'montant' => 'montant',
         'type_mouvement' => 'type de mouvement',
@@ -88,8 +84,7 @@ class MouvementTresorerieForm extends Component
     #[Computed(persist: false)]
     public function sourceSolde(): float
     {
-        if ($this->caisse_id) return $this->soldeCaisse;
-        if ($this->banque_id) return $this->soldeBanque;
+        if ($this->financial_account_id) return $this->soldeCompte;
         return 0;
     }
 
@@ -127,18 +122,9 @@ class MouvementTresorerieForm extends Component
         return SourceModule::tryFrom($this->source_module)?->label() ?? $this->source_module;
     }
 
-    public function updatedCaisseId($value): void
+    public function updatedFinancialAccountId($value): void
     {
-        $this->balanceCaisseId = $value;
-        $this->banque_id = null;
-        $this->balanceBanqueId = null;
-    }
-
-    public function updatedBanqueId($value): void
-    {
-        $this->balanceBanqueId = $value;
-        $this->caisse_id = null;
-        $this->balanceCaisseId = null;
+        $this->balanceAccountId = $value;
     }
 
     public function updatedTypeMouvement(): void
@@ -159,10 +145,8 @@ class MouvementTresorerieForm extends Component
         $mouvement = MouvementTresorerie::findOrFail($id);
         $this->mouvement_id = $mouvement->id;
         $this->type_mouvement = $mouvement->type_mouvement;
-        $this->caisse_id = $mouvement->caisse_id;
-        $this->banque_id = $mouvement->banque_id;
-        $this->balanceCaisseId = $mouvement->caisse_id;
-        $this->balanceBanqueId = $mouvement->banque_id;
+        $this->financial_account_id = $mouvement->financial_account_id;
+        $this->balanceAccountId = $mouvement->financial_account_id;
         $this->date_mouvement = $mouvement->date_mouvement?->format('Y-m-d');
         $this->montant = $mouvement->montant;
         $this->tiers = $mouvement->tiers;
@@ -183,10 +167,8 @@ class MouvementTresorerieForm extends Component
     {
         $this->mouvement_id = null;
         $this->type_mouvement = 'encaissement';
-        $this->caisse_id = null;
-        $this->banque_id = null;
-        $this->balanceCaisseId = null;
-        $this->balanceBanqueId = null;
+        $this->financial_account_id = null;
+        $this->balanceAccountId = null;
         $this->date_mouvement = now()->format('Y-m-d');
         $this->montant = '';
         $this->tiers = '';
@@ -232,8 +214,7 @@ class MouvementTresorerieForm extends Component
             $mouvement = MouvementTresorerie::findOrFail($this->mouvement_id);
             $mouvement->update([
                 'type_mouvement' => $this->type_mouvement,
-                'caisse_id' => $this->caisse_id,
-                'banque_id' => $this->banque_id,
+                'financial_account_id' => $this->financial_account_id,
                 'date_mouvement' => $this->date_mouvement,
                 'montant' => $amount,
                 'tiers' => $this->tiers,
@@ -251,8 +232,7 @@ class MouvementTresorerieForm extends Component
                 module: $module,
                 montant: $amount,
                 date: $this->date_mouvement,
-                caisseId: $this->caisse_id,
-                banqueId: $this->banque_id,
+                financialAccountId: $this->financial_account_id,
                 motif: $this->motif,
                 tiers: $this->tiers,
                 reference: $this->reference,
@@ -265,8 +245,7 @@ class MouvementTresorerieForm extends Component
                 module: $module,
                 montant: $amount,
                 date: $this->date_mouvement,
-                caisseId: $this->caisse_id,
-                banqueId: $this->banque_id,
+                financialAccountId: $this->financial_account_id,
                 motif: $this->motif,
                 tiers: $this->tiers,
                 reference: $this->reference,
@@ -284,8 +263,7 @@ class MouvementTresorerieForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.mouvement-tresorerie-form', [
-            'caisses' => \App\Domain\Tresorerie\Models\Caisse::where('statut', 'ACTIVE')->orderBy('nom')->get(),
-            'banques' => \App\Domain\Tresorerie\Models\Banque::orderBy('nom_banque')->get(),
+            'accounts' => \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
             'comptes' => \App\Models\Account::orderBy('code')->get(),
         ]);
     }

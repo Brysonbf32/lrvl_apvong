@@ -28,7 +28,7 @@ class PaiementSalaireForm extends Component
 
     public string $statut = 'EN_ATTENTE';
 
-    public string $banque_paie_id = '';
+    public ?int $financial_account_id = null;
 
     public bool $showModal = false;
 
@@ -38,14 +38,14 @@ class PaiementSalaireForm extends Component
         'mode_paiement' => 'required|string|in:VIREMENT,CHEQUE,ESPECES',
         'reference' => 'nullable|string|max:100',
         'statut' => 'required|string|in:EFFECTUE,EN_ATTENTE,ECHOUE',
-        'banque_paie_id' => 'nullable|exists:banques,id',
+        'financial_account_id' => 'nullable|exists:financial_accounts,id',
     ];
 
     protected $validationAttributes = [
         'bulletin_id' => 'bulletin de paie',
         'date_paiement' => 'date de paiement',
         'mode_paiement' => 'mode de paiement',
-        'banque_paie_id' => 'banque',
+        'financial_account_id' => 'compte financier',
     ];
 
     #[Computed(persist: false)]
@@ -91,10 +91,10 @@ class PaiementSalaireForm extends Component
         if (!$this->estEffectue) return false;
         $net = $this->salaireNet;
         if ($net <= 0) return false;
-        if ($this->banque_paie_id) {
-            $this->balanceBanqueId = (int) $this->banque_paie_id;
-            unset($this->soldeBanque);
-            return $net > $this->soldeBanque;
+        if ($this->financial_account_id) {
+            $this->balanceAccountId = $this->financial_account_id;
+            unset($this->soldeCompte);
+            return $net > $this->soldeCompte;
         }
         return false;
     }
@@ -106,10 +106,10 @@ class PaiementSalaireForm extends Component
         return true;
     }
 
-    public function updatedBanquePaieId($value): void
+    public function updatedFinancialAccountId($value): void
     {
         if ($value) {
-            $this->balanceBanqueId = (int) $value;
+            $this->balanceAccountId = (int) $value;
         }
     }
 
@@ -142,8 +142,8 @@ class PaiementSalaireForm extends Component
         $this->mode_paiement = '';
         $this->reference = '';
         $this->statut = 'EN_ATTENTE';
-        $this->banque_paie_id = '';
-        $this->balanceBanqueId = null;
+        $this->financial_account_id = null;
+        $this->balanceAccountId = null;
         $this->resetErrorBag();
     }
 
@@ -152,7 +152,7 @@ class PaiementSalaireForm extends Component
         $this->validate();
 
         if ($this->soldeInsuffisant) {
-            $this->dispatch('notify', type: 'error', message: 'Solde bancaire insuffisant pour ce paiement de ' . usd($this->salaireNet) . '.');
+            $this->dispatch('notify', type: 'error', message: 'Solde du compte insuffisant pour ce paiement de ' . usd($this->salaireNet) . '.');
             return;
         }
 
@@ -220,7 +220,7 @@ class PaiementSalaireForm extends Component
     public function render()
     {
         $bulletins = BulletinPaie::with('employe')->orderByDesc('id')->get();
-        $banques = \App\Domain\Tresorerie\Models\Banque::orderBy('nom_banque')->get();
-        return view('livewire.paie.paiement-salaire-form', compact('bulletins', 'banques'));
+        $comptes = \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('type')->orderBy('nom')->get();
+        return view('livewire.paie.paiement-salaire-form', compact('bulletins', 'comptes'));
     }
 }

@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Http\Livewire\Tresorerie;
+
+use App\Domain\Tresorerie\Models\FinancialAccount;
+use App\Domain\Tresorerie\Models\MouvementTresorerie;
+use App\Domain\Tresorerie\Models\Transfert;
+use App\Models\AuditTrail;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+class CompteFinancierDetail extends Component
+{
+    use WithPagination;
+
+    public FinancialAccount $compte;
+
+    public string $onglet = 'resume';
+
+    protected $queryString = ['onglet'];
+
+    public function mount(FinancialAccount $compte): void
+    {
+        $this->compte = $compte;
+    }
+
+    public function setOnglet(string $onglet): void
+    {
+        $this->onglet = in_array($onglet, ['resume', 'historique', 'flux', 'performances', 'audit'])
+            ? $onglet
+            : 'resume';
+        $this->resetPage();
+    }
+
+    public function render()
+    {
+        $accountId = $this->compte->id;
+
+        $mouvements = MouvementTresorerie::with(['financialAccount', 'creePar'])
+            ->where('financial_account_id', $accountId)
+            ->orderByDesc('date_mouvement')->orderByDesc('id')
+            ->paginate(15);
+
+        $encaissements = (float) MouvementTresorerie::where('financial_account_id', $accountId)
+            ->valides()->encaissements()->sum('montant');
+        $decaissements = (float) MouvementTresorerie::where('financial_account_id', $accountId)
+            ->valides()->decaissements()->sum('montant');
+
+        $transferts = Transfert::where('financial_account_source_id', $accountId)
+            ->orWhere('financial_account_dest_id', $accountId)
+            ->orderByDesc('date_transfert')
+            ->limit(5)
+            ->get();
+
+        $fluxParModule = MouvementTresorerie::where('financial_account_id', $accountId)
+            ->valides()
+            ->selectRaw("source_module, SUM(CASE WHEN type_mouvement IN ('encaissement','virement_in') THEN montant ELSE 0 END) as entrees, SUM(CASE WHEN type_mouvement IN ('decaissement','virement_out') THEN montant ELSE 0 END) as sorties")
+            ->groupBy('source_module')
+            ->orderByDesc('entrees')
+            ->get();
+
+        $fluxParPaiement = MouvementTresorerie::where('financial_account_id', $accountId)
+            ->valides()
+            ->selectRaw("COALESCE(payment_method, 'Autre') as methode, SUM(montant) as total, COUNT(*) as nombre")
+            ->groupBy('methode')
+            ->orderByDesc('total')
+            ->get();
+
+        $performances = $this->performancesData();
+
+        $audit = AuditTrail::where('table_cible', 'financial_accounts')
+            ->where('enregistrement_id', $accountId)
+            ->orWhere(function ($q) use ($accountId) {
+                $q->where('table_cible', 'mouvements_tresorerie')
+                  ->whereIn('enregistrement_id', MouvementTresorerie::where('financial_account_id', $accountId)->pluck('id'));
+            })
+            ->with('user')
+            ->orderByDesc('created_at')
+            ->limit(30)
+            ->get();
+
+        return view('livewire.tresorerie.compte-financier-detail', compact(
+            'mouvements', 'encaissements', 'decaissements', 'transferts',
+            'fluxParModule', 'fluxParPaiement', 'performances', 'audit',
+        ))->layout('components.layouts.erp');
+    }
+
+    private function performancesData(): array
+    {
+        $months = [];
+        $debut = now()->startOfMonth()->subMonths(11);
+
+        for ($i = 0; $i < 12; $i++) {
+            $start = $debut->copy()->addMonths($i)->startOfMonth();
+            $end = $debut->copy()->addMonths($i)->endOfMonth();
+
+            $entrees = (float) MouvementTresorerie::where('financial_account_id', $this->compte->id)
+                ->valides()->encaissements()->whereBetween('date_mouvement', [$start, $end])->sum('montant');
+            $sorties = (float) MouvementTresorerie::where('financial_account_id', $this->compte->id)
+                ->valides()->decaissements()->whereBetween('date_mouvement', [$start, $end])->sum('montant');
+
+            $months[] = [
+                'mois' => $start->translatedFormat('M Y'),
+                'entrees' => $entrees,
+                'sorties' => $sorties,
+            ];
+        }
+
+        $cumul = 0;
+        foreach ($months as &$month) {
+            $cumul += $month['entrees'] - $month['sorties'];
+            $month['solde'] = $cumul;
+        }
+
+        return $months;
+    }
+}

@@ -31,7 +31,7 @@ class ImmobilisationForm extends Component
     public string $localisation = '';
     public string $responsable_id = '';
     public string $statut = 'EN_SERVICE';
-    public string $banque_achat_id = '';
+    public ?int $financial_account_id = null;
 
     public bool $showModal = false;
 
@@ -47,7 +47,7 @@ class ImmobilisationForm extends Component
             'localisation' => 'nullable|string|max:255',
             'responsable_id' => 'nullable|exists:employes,id',
             'statut' => 'required|in:EN_SERVICE,EN_MAINTENANCE,CEDE,REFORME',
-            'banque_achat_id' => 'nullable|exists:banques,id',
+            'financial_account_id' => 'nullable|exists:financial_accounts,id',
         ];
     }
 
@@ -80,10 +80,10 @@ class ImmobilisationForm extends Component
     #[Computed(persist: false)]
     public function soldeAchatInsuffisant(): bool
     {
-        if (!$this->banque_achat_id || $this->acquisitionMontant <= 0) return false;
-        $this->balanceBanqueId = (int) $this->banque_achat_id;
-        unset($this->soldeBanque);
-        return $this->acquisitionMontant > $this->soldeBanque;
+        if (!$this->financial_account_id || $this->acquisitionMontant <= 0) return false;
+        $this->balanceAccountId = $this->financial_account_id;
+        unset($this->soldeCompte);
+        return $this->acquisitionMontant > $this->soldeCompte;
     }
 
     #[Computed(persist: false)]
@@ -93,10 +93,10 @@ class ImmobilisationForm extends Component
         return true;
     }
 
-    public function updatedBanqueAchatId($value): void
+    public function updatedFinancialAccountId($value): void
     {
         if ($value) {
-            $this->balanceBanqueId = (int) $value;
+            $this->balanceAccountId = (int) $value;
         }
     }
 
@@ -138,8 +138,8 @@ class ImmobilisationForm extends Component
         $this->localisation = '';
         $this->responsable_id = '';
         $this->statut = 'EN_SERVICE';
-        $this->banque_achat_id = '';
-        $this->balanceBanqueId = null;
+        $this->financial_account_id = null;
+        $this->balanceAccountId = null;
         $this->resetErrorBag();
     }
 
@@ -153,7 +153,7 @@ class ImmobilisationForm extends Component
         }
 
         if ($this->soldeAchatInsuffisant) {
-            $this->dispatch('notify', type: 'error', message: 'Solde bancaire insuffisant pour cette acquisition.');
+            $this->dispatch('notify', type: 'error', message: 'Solde du compte insuffisant pour cette acquisition.');
             return;
         }
 
@@ -232,8 +232,8 @@ class ImmobilisationForm extends Component
     {
         $categories = CategorieImmobilisation::orderBy('nom')->get();
         $employes = Employe::orderBy('nom')->orderBy('prenom')->get();
-        $banques = \App\Domain\Tresorerie\Models\Banque::orderBy('nom_banque')->get();
+        $comptes = \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('type')->orderBy('nom')->get();
 
-        return view('livewire.immobilisations.immobilisation-form', compact('categories', 'employes', 'banques'));
+        return view('livewire.immobilisations.immobilisation-form', compact('categories', 'employes', 'comptes'));
     }
 }

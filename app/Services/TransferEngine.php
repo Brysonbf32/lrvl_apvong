@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Domain\Tresorerie\Enums\SourceModule;
+use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Domain\Tresorerie\Models\Transfert;
 use Illuminate\Support\Facades\DB;
 
@@ -19,6 +20,8 @@ class TransferEngine
     public function transferer(
         float $montant,
         string $date,
+        ?int $accountSourceId = null,
+        ?int $accountDestId = null,
         ?int $caisseSourceId = null,
         ?int $banqueSourceId = null,
         ?int $caisseDestId = null,
@@ -27,12 +30,25 @@ class TransferEngine
         ?int $userId = null,
     ): Transfert {
         return DB::transaction(function () use (
-            $montant, $date, $caisseSourceId, $banqueSourceId,
+            $montant, $date,
+            $accountSourceId, $accountDestId,
+            $caisseSourceId, $banqueSourceId,
             $caisseDestId, $banqueDestId, $motif, $userId
         ) {
-            $type = $this->determinerType($caisseSourceId, $banqueSourceId, $caisseDestId, $banqueDestId);
-            $this->validerComptes($type, $caisseSourceId, $banqueSourceId, $caisseDestId, $banqueDestId);
-            $this->treasury->validerSolde($caisseSourceId, $banqueSourceId, 'decaissement', $montant);
+            // Résolution des comptes financiers (priorité aux identifiants unifiés)
+            $source = $this->resoudreCompteSource($accountSourceId, $caisseSourceId, $banqueSourceId);
+            $dest = $this->resoudreCompteDest($accountDestId, $caisseDestId, $banqueDestId);
+
+            if (!$source || !$dest) {
+                throw new \InvalidArgumentException('Les comptes source et destination sont obligatoires.');
+            }
+
+            if ($source->id === $dest->id) {
+                throw new \InvalidArgumentException('Le compte source et destination doivent être différents.');
+            }
+
+            $type = $this->determinerType($source, $dest);
+            $this->treasury->validerSoldeCompte((int) $source->id, 'decaissement', $montant);
 
             $userId = $userId ?? auth()->id();
             $label = $motif ?? 'Transfert';
@@ -43,6 +59,7 @@ class TransferEngine
                 'action' => 'VIREMENT_SORTIE',
                 'montant' => $montant,
                 'date_operation' => $date,
+                'financial_account_id' => $source->id,
                 'caisse_id' => $caisseSourceId,
                 'banque_id' => $banqueSourceId,
                 'sens' => 'sortie',
@@ -59,6 +76,7 @@ class TransferEngine
                 'action' => 'VIREMENT_ENTREE',
                 'montant' => $montant,
                 'date_operation' => $date,
+                'financial_account_id' => $dest->id,
                 'caisse_id' => $caisseDestId,
                 'banque_id' => $banqueDestId,
                 'sens' => 'entree',
@@ -74,6 +92,8 @@ class TransferEngine
                 'type_transfert' => $type,
                 'montant' => $montant,
                 'date_transfert' => $date,
+                'financial_account_source_id' => $source->id,
+                'financial_account_dest_id' => $dest->id,
                 'caisse_source_id' => $caisseSourceId,
                 'banque_source_id' => $banqueSourceId,
                 'caisse_dest_id' => $caisseDestId,
@@ -94,39 +114,39 @@ class TransferEngine
         });
     }
 
-    private function determinerType(
-        ?int $caisseSource, ?int $banqueSource,
-        ?int $caisseDest, ?int $banqueDest,
-    ): string {
-        if ($caisseSource && $caisseDest) return 'caisse_to_caisse';
-        if ($caisseSource && $banqueDest) return 'caisse_to_banque';
-        if ($banqueSource && $caisseDest) return 'banque_to_caisse';
-        if ($banqueSource && $banqueDest) return 'banque_to_banque';
-        throw new \InvalidArgumentException('Configuration de transfert invalide.');
+    private function resoudreCompteSource(?int $accountId, ?int $caisseId, ?int $banqueId): ?FinancialAccount
+    {
+        if ($accountId) {
+            return FinancialAccount::find($accountId);
+        }
+        if ($caisseId) {
+            return FinancialAccount::where('source_table', 'caisses')->where('source_id', $caisseId)->first();
+        }
+        if ($banqueId) {
+            return FinancialAccount::where('source_table', 'banques')->where('source_id', $banqueId)->first();
+        }
+
+        return null;
     }
 
-    private function validerComptes(
-        string $type,
-        ?int $caisseSource, ?int $banqueSource,
-        ?int $caisseDest, ?int $banqueDest,
-    ): void {
-        switch ($type) {
-            case 'caisse_to_caisse':
-                if ($caisseSource === $caisseDest) {
-                    throw new \InvalidArgumentException('La caisse source et destination doivent être différentes.');
-                }
-                break;
-            case 'banque_to_banque':
-                if ($banqueSource === $banqueDest) {
-                    throw new \InvalidArgumentException('Le compte source et destination doivent être différents.');
-                }
-                break;
-        }
+    private function resoudreCompteDest(?int $accountId, ?int $caisseId, ?int $banqueId): ?FinancialAccount
+    {
+        return $this->resoudreCompteSource($accountId, $caisseId, $banqueId);
+    }
+
+    private function determinerType(FinancialAccount $source, FinancialAccount $dest): string
+    {
+        if ($source->estCaisse() && $dest->estCaisse()) return 'caisse_to_caisse';
+        if ($source->estCaisse() && $dest->estBanque()) return 'caisse_to_banque';
+        if ($source->estBanque() && $dest->estCaisse()) return 'banque_to_caisse';
+        if ($source->estBanque() && $dest->estBanque()) return 'banque_to_banque';
+
+        throw new \InvalidArgumentException('Configuration de transfert invalide.');
     }
 
     public function transfertsRecents(int $limit = 10): array
     {
-        return Transfert::with(['caisseSource', 'banqueSource', 'caisseDest', 'banqueDest', 'creePar'])
+        return Transfert::with(['financialAccountSource', 'financialAccountDest', 'caisseSource', 'banqueSource', 'caisseDest', 'banqueDest', 'creePar'])
             ->latest()
             ->take($limit)
             ->get()

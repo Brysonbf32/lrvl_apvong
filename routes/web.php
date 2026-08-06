@@ -25,8 +25,11 @@ Route::middleware(['auth'])->group(function () {
 
     // Trésorerie
     Route::prefix('tresorerie')->name('tresorerie.')->middleware('permission:tresorerie.caisse.lister')->group(function () {
-        Route::view('caisses', 'livewire.tresorerie.caisses')->name('caisses');
-        Route::view('banques', 'livewire.tresorerie.banques')->name('banques');
+        Route::redirect('caisses', '/tresorerie/comptes/liste')->name('caisses');
+        Route::redirect('banques', '/tresorerie/comptes/liste')->name('banques');
+        Route::get('comptes', \App\Http\Livewire\Tresorerie\ComptesFinanciers::class)->name('comptes');
+        Route::get('comptes/liste', \App\Http\Livewire\Tresorerie\CompteFinancierList::class)->name('comptes.liste');
+        Route::get('comptes/{compte}', \App\Http\Livewire\Tresorerie\CompteFinancierDetail::class)->name('comptes.show');
         Route::view('journal', 'livewire.tresorerie.mouvements')->name('journal');
         Route::view('encaissements', 'livewire.tresorerie.encaissements')->name('encaissements');
         Route::view('decaissements', 'livewire.tresorerie.decaissements')->name('decaissements');

@@ -32,12 +32,12 @@
                         </x-alert>
                     @endif
 
-                    @if ($caisse_id || $banque_id)
+                    @if ($financial_account_id)
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div class="sm:col-span-2">
                             <x-info-card label="Solde disponible" :value="usd($this->sourceSolde)" :color="$this->montantInsuffisant ? 'text-red-600' : 'text-green-600'" iconBg="bg-green-100 dark:bg-green-900/30" icon='<svg class="w-5 h-5 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>' />
                         </div>
-                        <x-info-card label="Dernier mouvement" :value="$caisse_id ? ($this->dernierMouvementCaisse ?? '-') : ($this->dernierMouvementBanque ?? '-')" iconBg="bg-blue-100 dark:bg-blue-900/30" icon='<svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' />
+                        <x-info-card label="Dernier mouvement" :value="$this->dernierMouvement ?? '-'" iconBg="bg-blue-100 dark:bg-blue-900/30" icon='<svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' />
                         <x-info-card label="Aujourd'hui" :value="(string) $this->mouvementsAujourdhui" subtext="mouvements" iconBg="bg-orange-100 dark:bg-orange-900/30" icon='<svg class="w-5 h-5 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>' />
                     </div>
                     @endif
@@ -107,27 +107,14 @@
                     </div>
                     @endif
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Caisse</label>
-                            <select wire:model.live="caisse_id" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                                <option value="">Sélectionnez</option>
-                                @foreach($caisses as $caisse)
-                                    <option value="{{ $caisse->id }}">{{ $caisse->nom }}</option>
-                                @endforeach
-                            </select>
-                            @error('caisse_id') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
-                        </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Banque</label>
-                            <select wire:model.live="banque_id" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                                <option value="">Sélectionnez</option>
-                                @foreach($banques as $banque)
-                                    <option value="{{ $banque->id }}">{{ $banque->nom_banque }}</option>
-                                @endforeach
-                            </select>
-                            @error('banque_id') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
-                        </div>
+                    <div>
+                        <x-financial-account-select
+                            model="financial_account_id"
+                            :accounts="$accounts"
+                            label="Compte financier (caisse / banque)"
+                            placeholder="Sélectionnez le compte"
+                            required
+                            help="Une opération = un seul compte financier." />
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

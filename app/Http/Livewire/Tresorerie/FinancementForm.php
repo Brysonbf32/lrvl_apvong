@@ -37,9 +37,7 @@ class FinancementForm extends Component
 
     public ?int $document_id = null;
 
-    public ?int $caisse_id = null;
-
-    public ?int $banque_id = null;
+    public ?int $financial_account_id = null;
 
     public bool $showModal = false;
 
@@ -53,8 +51,7 @@ class FinancementForm extends Component
         'date_fin' => 'nullable|date|after_or_equal:date_debut',
         'statut' => 'required|string|max:50',
         'document_id' => 'nullable|exists:documents,id',
-        'caisse_id' => 'nullable|exists:caisses,id',
-        'banque_id' => 'nullable|exists:banques,id',
+        'financial_account_id' => 'nullable|exists:financial_accounts,id',
     ];
 
     protected $validationAttributes = [
@@ -63,22 +60,12 @@ class FinancementForm extends Component
         'montant_accorde' => 'montant accordé',
         'date_debut' => 'date de début',
         'date_fin' => 'date de fin',
-        'caisse_id' => 'caisse de destination',
-        'banque_id' => 'banque de destination',
+        'financial_account_id' => 'compte de destination',
     ];
 
-    public function updatedCaisseId($value): void
+    public function updatedFinancialAccountId($value): void
     {
-        $this->balanceCaisseId = $value;
-        $this->banque_id = null;
-        $this->balanceBanqueId = null;
-    }
-
-    public function updatedBanqueId($value): void
-    {
-        $this->balanceBanqueId = $value;
-        $this->caisse_id = null;
-        $this->balanceCaisseId = null;
+        $this->balanceAccountId = $value;
     }
 
     #[Computed(persist: false)]
@@ -112,7 +99,7 @@ class FinancementForm extends Component
     #[Computed(persist: false)]
     public function genererMouvement(): bool
     {
-        return !$this->financement_id && $this->statut === 'ACTIF' && ($this->caisse_id || $this->banque_id);
+        return !$this->financement_id && $this->statut === 'ACTIF' && $this->financial_account_id;
     }
 
     #[On('openCreateFinancement')]
@@ -152,10 +139,8 @@ class FinancementForm extends Component
         $this->date_fin = '';
         $this->statut = 'ACTIF';
         $this->document_id = null;
-        $this->caisse_id = null;
-        $this->banque_id = null;
-        $this->balanceCaisseId = null;
-        $this->balanceBanqueId = null;
+        $this->financial_account_id = null;
+        $this->balanceAccountId = null;
         $this->resetErrorBag();
     }
 
@@ -204,7 +189,7 @@ class FinancementForm extends Component
                 $financement = Financement::create($data);
                 $message = 'Financement créé avec succès.';
 
-                if ($this->statut === 'ACTIF' && ($this->caisse_id || $this->banque_id)) {
+                if ($this->statut === 'ACTIF' && $this->financial_account_id) {
                     $amount = (float) $this->montant_accorde;
                     $sourceUrl = request()?->url() . '?id=' . $financement->id;
 
@@ -212,8 +197,7 @@ class FinancementForm extends Component
                         module: SourceModule::FINANCEMENT,
                         montant: $amount,
                         date: $this->date_debut,
-                        caisseId: $this->caisse_id,
-                        banqueId: $this->banque_id,
+                        financialAccountId: $this->financial_account_id,
                         motif: 'Subvention reçue: ' . ($this->intitule ?: $this->reference_contrat),
                         reference: $this->reference_contrat,
                         sourceId: $financement->id,
@@ -235,8 +219,7 @@ class FinancementForm extends Component
         return view('livewire.tresorerie.financement-form', [
             'bailleurs' => \App\Domain\Tresorerie\Models\Bailleur::where('is_active', true)->orderBy('nom')->get(),
             'devises' => \App\Domain\Core\Models\Devise::orderBy('code')->get(),
-            'caisses' => \App\Domain\Tresorerie\Models\Caisse::where('statut', 'ACTIVE')->orderBy('nom')->get(),
-            'banques' => \App\Domain\Tresorerie\Models\Banque::orderBy('nom_banque')->get(),
+            'accounts' => \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
         ]);
     }
 }

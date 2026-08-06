@@ -10,7 +10,7 @@ class RapprochementBancaireForm extends Component
 {
     public ?int $rapprochement_id = null;
 
-    public ?int $banque_id = null;
+    public ?int $financial_account_id = null;
 
     public string $periode = '';
 
@@ -21,7 +21,7 @@ class RapprochementBancaireForm extends Component
     public bool $showModal = false;
 
     protected $rules = [
-        'banque_id' => 'required|exists:banques,id',
+        'financial_account_id' => 'required|exists:financial_accounts,id',
         'periode' => 'required|string|max:7',
         'solde_bancaire' => 'required|numeric',
         'solde_comptable' => 'required|numeric',
@@ -39,7 +39,7 @@ class RapprochementBancaireForm extends Component
     {
         $rapprochement = RapprochementBancaire::findOrFail($id);
         $this->rapprochement_id = $rapprochement->id;
-        $this->banque_id = $rapprochement->banque_id;
+        $this->financial_account_id = $rapprochement->financial_account_id ?? $rapprochement->banque?->financialAccount?->id;
         $this->periode = $rapprochement->periode;
         $this->solde_bancaire = $rapprochement->solde_bancaire;
         $this->solde_comptable = $rapprochement->solde_comptable;
@@ -50,7 +50,7 @@ class RapprochementBancaireForm extends Component
     public function resetForm(): void
     {
         $this->rapprochement_id = null;
-        $this->banque_id = null;
+        $this->financial_account_id = null;
         $this->periode = now()->format('Y-m');
         $this->solde_bancaire = '0.00';
         $this->solde_comptable = '0.00';
@@ -61,8 +61,10 @@ class RapprochementBancaireForm extends Component
     {
         $this->validate();
 
+        $compte = \App\Domain\Tresorerie\Models\FinancialAccount::find($this->financial_account_id);
         $data = [
-            'banque_id' => $this->banque_id,
+            'financial_account_id' => $this->financial_account_id,
+            'banque_id' => $compte?->estBanque() ? $compte->source_id : null,
             'periode' => $this->periode,
             'solde_bancaire' => $this->solde_bancaire,
             'solde_comptable' => $this->solde_comptable,
@@ -88,7 +90,7 @@ class RapprochementBancaireForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.rapprochement-bancaire-form', [
-            'banques' => \App\Domain\Tresorerie\Models\Banque::orderBy('nom_banque')->get(),
+            'comptes' => \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('type')->orderBy('nom')->get(),
         ]);
     }
 }

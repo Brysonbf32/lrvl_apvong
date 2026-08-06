@@ -31,6 +31,7 @@ class MouvementTresorerie extends Model
 
     protected $fillable = [
         'type_mouvement',
+        'financial_account_id',
         'caisse_id',
         'banque_id',
         'date_mouvement',
@@ -82,6 +83,11 @@ class MouvementTresorerie extends Model
     public function banque(): BelongsTo
     {
         return $this->belongsTo(Banque::class);
+    }
+
+    public function financialAccount(): BelongsTo
+    {
+        return $this->belongsTo(FinancialAccount::class, 'financial_account_id');
     }
 
     public function ecriture(): BelongsTo
@@ -203,7 +209,10 @@ class MouvementTresorerie extends Model
             if (!$mvt->heure_mouvement) {
                 $mvt->heure_mouvement = now()->format('H:i:s');
             }
-            if ($mvt->caisse_id) {
+            if ($mvt->financial_account_id) {
+                $account = FinancialAccount::find($mvt->financial_account_id);
+                $mvt->solde_avant = $account?->solde_actuel ?? 0;
+            } elseif ($mvt->caisse_id) {
                 $caisse = Caisse::find($mvt->caisse_id);
                 $mvt->solde_avant = $caisse?->solde_actuel ?? 0;
             } elseif ($mvt->banque_id) {

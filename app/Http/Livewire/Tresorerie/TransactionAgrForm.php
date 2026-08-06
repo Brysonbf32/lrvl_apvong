@@ -31,9 +31,7 @@ class TransactionAgrForm extends Component
 
     public string $statut = 'valide';
 
-    public ?int $caisse_id = null;
-
-    public ?int $banque_id = null;
+    public ?int $financial_account_id = null;
 
     public bool $showModal = false;
 
@@ -44,8 +42,7 @@ class TransactionAgrForm extends Component
         'tiers' => 'nullable|string|max:255',
         'mode_paiement' => 'required|string|in:especes,cheque,virement,carte,mobile',
         'statut' => 'required|string|max:20',
-        'caisse_id' => 'nullable|exists:caisses,id',
-        'banque_id' => 'nullable|exists:banques,id',
+        'financial_account_id' => 'required|exists:financial_accounts,id',
     ];
 
     protected $validationAttributes = [
@@ -53,22 +50,12 @@ class TransactionAgrForm extends Component
         'date_transaction' => 'date transaction',
         'montant' => 'montant',
         'mode_paiement' => 'mode de paiement',
-        'caisse_id' => 'caisse',
-        'banque_id' => 'banque',
+        'financial_account_id' => 'compte financier',
     ];
 
-    public function updatedCaisseId($value): void
+    public function updatedFinancialAccountId($value): void
     {
-        $this->balanceCaisseId = $value;
-        $this->banque_id = null;
-        $this->balanceBanqueId = null;
-    }
-
-    public function updatedBanqueId($value): void
-    {
-        $this->balanceBanqueId = $value;
-        $this->caisse_id = null;
-        $this->balanceCaisseId = null;
+        $this->balanceAccountId = $value;
     }
 
     #[Computed(persist: false)]
@@ -104,10 +91,8 @@ class TransactionAgrForm extends Component
         $this->tiers = '';
         $this->mode_paiement = 'especes';
         $this->statut = 'valide';
-        $this->caisse_id = null;
-        $this->banque_id = null;
-        $this->balanceCaisseId = null;
-        $this->balanceBanqueId = null;
+        $this->financial_account_id = null;
+        $this->balanceAccountId = null;
         $this->resetErrorBag();
     }
 
@@ -115,12 +100,8 @@ class TransactionAgrForm extends Component
     {
         $this->validate();
 
-        if ($this->caisse_id && $this->banque_id) {
-            $this->addError('banque_id', 'Choisissez une caisse OU une banque, pas les deux.');
-            return;
-        }
-        if (!$this->caisse_id && !$this->banque_id) {
-            $this->addError('caisse_id', 'Sélectionnez une caisse ou une banque.');
+        if (!$this->financial_account_id) {
+            $this->addError('financial_account_id', 'Sélectionnez un compte financier.');
             return;
         }
 
@@ -149,8 +130,7 @@ class TransactionAgrForm extends Component
                 module: SourceModule::AGR,
                 montant: $amount,
                 date: $this->date_transaction,
-                caisseId: $this->caisse_id,
-                banqueId: $this->banque_id,
+                financialAccountId: $this->financial_account_id,
                 motif: 'Vente AGR: ' . ($activite?->nom ?? ''),
                 tiers: $this->tiers,
                 reference: 'AGR-' . $this->activite_agr_id . '-' . now()->format('YmdHis'),
@@ -178,8 +158,7 @@ class TransactionAgrForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.transaction-agr-form', [
-            'caisses' => \App\Domain\Tresorerie\Models\Caisse::where('statut', 'ACTIVE')->orderBy('nom')->get(),
-            'banques' => \App\Domain\Tresorerie\Models\Banque::orderBy('nom_banque')->get(),
+            'accounts' => \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
         ]);
     }
 }

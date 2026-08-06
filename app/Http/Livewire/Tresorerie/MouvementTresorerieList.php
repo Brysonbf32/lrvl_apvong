@@ -17,6 +17,7 @@ class MouvementTresorerieList extends Component
     public string $selectedType = '';
     public string $selectedStatut = '';
     public string $selectedSource = '';
+    public ?int $compteFilterId = null;
     public ?int $banqueFilterId = null;
     public ?int $caisseFilterId = null;
     public ?int $projectFilterId = null;
@@ -28,19 +29,20 @@ class MouvementTresorerieList extends Component
 
     protected $queryString = [
         'search', 'selectedType', 'selectedStatut', 'selectedSource',
-        'banqueFilterId', 'caisseFilterId', 'projectFilterId',
+        'compteFilterId', 'banqueFilterId', 'caisseFilterId', 'projectFilterId',
         'userFilterId', 'dateFrom', 'dateTo',
     ];
 
     public function updatingSearch(): void { $this->resetPage(); }
     public function updatingSelectedType(): void { $this->resetPage(); }
     public function updatingSelectedStatut(): void { $this->resetPage(); }
+    public function updatingCompteFilterId(): void { $this->resetPage(); }
     public function filter(): void { $this->resetPage(); }
 
     public function resetFilters(): void
     {
         $this->reset('search', 'selectedType', 'selectedStatut', 'selectedSource',
-            'banqueFilterId', 'caisseFilterId', 'projectFilterId',
+            'compteFilterId', 'banqueFilterId', 'caisseFilterId', 'projectFilterId',
             'userFilterId', 'dateFrom', 'dateTo');
         $this->resetPage();
     }
@@ -49,6 +51,12 @@ class MouvementTresorerieList extends Component
     public function sourcesDisponibles(): array
     {
         return SourceModule::cases();
+    }
+
+    #[Computed]
+    public function comptes()
+    {
+        return \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('type')->orderBy('nom')->get();
     }
 
     #[Computed]
@@ -110,6 +118,7 @@ class MouvementTresorerieList extends Component
             'type' => $this->selectedType,
             'statut' => $this->selectedStatut,
             'source_module' => $this->selectedSource,
+            'financial_account_id' => $this->compteFilterId,
             'banque_id' => $this->banqueFilterId,
             'caisse_id' => $this->caisseFilterId,
             'project_id' => $this->projectFilterId,
