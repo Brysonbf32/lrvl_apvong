@@ -4,11 +4,14 @@
             <div x-show="open" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 bg-gray-500/75 dark:bg-gray-900/80 transition-opacity" @click="open = false"></div>
 
             <div x-show="open" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100" x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" class="relative bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 text-left overflow-hidden w-full max-w-4xl transform transition-all">
-                <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white" id="modal-title">
-                        {{ $ecriture_id ? 'Modifier l\'écriture' : 'Nouvelle écriture (Opérations Diverses)' }}
-                    </h3>
-                    <button @click="open = false; $wire.resetForm()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+                <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white" id="modal-title">
+                            {{ $ecriture_id ? 'Modifier l\'écriture' : 'Nouvelle écriture (Opérations Diverses)' }}
+                        </h3>
+                        <p class="mt-1 text-xs font-medium text-gray-500 dark:text-gray-400">Journal OD · Période ouverte requise</p>
+                    </div>
+                    <button @click="open = false; $wire.resetForm()" class="shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" title="Fermer">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
@@ -56,8 +59,8 @@
                             @error('date_ecriture') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Référence pièce</label>
-                            <input type="text" wire:model="reference_piece" placeholder="Ex: FAC-2024-001" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Référence pièce <span class="text-red-500">*</span></label>
+                            <input type="text" wire:model="reference_piece" placeholder="Ex: FAC-2024-001" aria-required="true" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                             @error('reference_piece') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                         </div>
                     </div>
@@ -130,19 +133,19 @@
                                 <tfoot class="bg-gray-50 dark:bg-gray-700/50 border-t border-gray-200 dark:border-gray-700">
                                     <tr>
                                         <td colspan="2" class="px-3 py-2 text-right font-semibold text-gray-700 dark:text-gray-300">Totaux</td>
-                                        <td class="px-3 py-2 text-right font-mono font-semibold text-gray-900 dark:text-gray-100">{{ number_format($this->totalDebit, 2, ',', ' ') }}</td>
-                                        <td class="px-3 py-2 text-right font-mono font-semibold text-gray-900 dark:text-gray-100">{{ number_format($this->totalCredit, 2, ',', ' ') }}</td>
+                                        <td class="px-3 py-2 text-right font-mono font-semibold text-emerald-700 dark:text-emerald-300">{{ number_format($this->totalDebit, 2, ',', ' ') }}</td>
+                                        <td class="px-3 py-2 text-right font-mono font-semibold text-sky-700 dark:text-sky-300">{{ number_format($this->totalCredit, 2, ',', ' ') }}</td>
                                         <td></td>
                                     </tr>
                                     <tr>
                                         <td colspan="5" class="px-3 py-2">
                                             @if ($this->equilibre)
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
                                                     <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                                     Écriture équilibrée
                                                 </span>
                                             @else
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300">
                                                     <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                                                     Déséquilibre : Débit {{ number_format($this->totalDebit, 2, ',', ' ') }} ≠ Crédit {{ number_format($this->totalCredit, 2, ',', ' ') }}
                                                 </span>

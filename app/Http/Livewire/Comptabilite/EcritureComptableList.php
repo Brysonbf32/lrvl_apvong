@@ -4,7 +4,6 @@ namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\EcritureComptable;
 use App\Domain\Comptabilite\Models\Journal;
-use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -34,7 +33,14 @@ class EcritureComptableList extends Component
     #[Computed]
     public function journaux()
     {
-        return Journal::orderBy('code')->get();
+        $user = auth()->user();
+
+        abort_unless($user?->can('compabilite.ecriture.lister') && $user->entite_id, 403);
+
+        return Journal::where('entite_id', $user->entite_id)
+            ->where('statut', 'actif')
+            ->orderBy('code')
+            ->get();
     }
 
     public function updatingSearch(): void
@@ -79,7 +85,7 @@ class EcritureComptableList extends Component
 
     public function showDetail($id): void
     {
-        $this->detailId = (int) $id;
+        $this->detailId = $this->query()->findOrFail($id)->id;
     }
 
     public function closeDetail(): void
@@ -87,24 +93,24 @@ class EcritureComptableList extends Component
         $this->detailId = null;
     }
 
-    public function delete($id): void
+    public function cancel(int $id): void
     {
-        $ecriture = EcritureComptable::findOrFail($id);
+        abort_unless(auth()->user()?->can('compabilite.ecriture.annuler'), 403);
 
-        if (in_array($ecriture->statut, ['COMPTABILISE', 'ANNULE'])) {
-            $this->dispatch('notify', type: 'error', message: 'Impossible de supprimer une écriture comptabilisée ou annulée. Utilisez une contre-passation (annulation).');
+        $ecriture = $this->query()->findOrFail($id);
+
+        if ($ecriture->statut !== 'BROUILLON') {
+            $this->dispatch('notify', type: 'error', message: 'Seule une écriture brouillon peut être annulée. Une écriture comptabilisée requiert une contre-passation.');
             return;
         }
 
-        if (!$this->canSupprimer()) {
-            $this->dispatch('notify', type: 'error', message: 'Vous n\'avez pas la permission de supprimer des écritures.');
-            return;
-        }
+        $ecriture->update([
+            'statut' => 'ANNULE',
+            'updated_by' => auth()->id(),
+            'motif_annulation' => 'Annulation depuis la liste des écritures.',
+        ]);
 
-        $ecriture->lignes()->delete();
-        $ecriture->delete();
-
-        $this->dispatch('notify', type: 'success', message: 'Écriture supprimée avec succès.');
+        $this->dispatch('notify', type: 'success', message: 'Écriture annulée. Son historique et ses lignes sont conservés.');
     }
 
     public function canCreer(): bool
@@ -114,7 +120,7 @@ class EcritureComptableList extends Component
 
     public function canSupprimer(): bool
     {
-        return auth()->user()->can('compabilite.ecriture.supprimer');
+        return auth()->user()?->can('compabilite.ecriture.annuler') ?? false;
     }
 
     public function canExporter(): bool
@@ -124,11 +130,7 @@ class EcritureComptableList extends Component
 
     public function exportCsv(): StreamedResponse
     {
-        if (!$this->canExporter()) {
-            $this->dispatch('notify', type: 'error', message: 'Vous n\'avez pas la permission d\'exporter.');
-            return response()->streamDownload(function () {
-            }, 'vide.csv');
-        }
+        abort_unless($this->canExporter(), 403);
 
         $ecritures = $this->query()->with(['journal', 'lignes'])->get();
 
@@ -172,6 +174,8 @@ class EcritureComptableList extends Component
 
     public function imprimer(): void
     {
+        abort_unless(auth()->user()?->can('compabilite.ecriture.imprimer'), 403);
+
         $params = array_filter([
             'search' => $this->search ?: null,
             'statut' => $this->selectedStatut ?: null,
@@ -188,7 +192,12 @@ class EcritureComptableList extends Component
 
     protected function query(): \Illuminate\Database\Eloquent\Builder
     {
-        $query = EcritureComptable::query()->with(['journal']);
+        $user = auth()->user();
+        abort_unless($user?->can('compabilite.ecriture.lister') && $user->entite_id, 403);
+
+        $query = EcritureComptable::query()
+            ->with(['journal'])
+            ->whereHas('journal', fn ($journal) => $journal->where('entite_id', $user->entite_id));
 
         if ($this->search) {
             $query->where(function ($q) {
@@ -233,7 +242,8 @@ class EcritureComptableList extends Component
 
         $detail = null;
         if ($this->detailId) {
-            $detail = EcritureComptable::with(['lignes.compte', 'lignes.projet', 'lignes.bailleur', 'creePar', 'validePar', 'updatedPar'])
+            $detail = $this->query()
+                ->with(['lignes.compte', 'lignes.projet', 'lignes.bailleur', 'creePar', 'validePar', 'updatedPar'])
                 ->find($this->detailId);
         }
 

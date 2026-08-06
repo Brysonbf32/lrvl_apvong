@@ -25,16 +25,20 @@ class TauxTvaList extends Component
     {
     }
 
-    public function delete($id): void
+    public function deactivate(int $id): void
     {
-        $taux = TauxTva::findOrFail($id);
-        $taux->delete();
+        abort_unless(auth()->user()?->can('compabilite.tva.declarer'), 403);
 
-        $this->dispatch('notify', type: 'success', message: 'Taux TVA supprimé avec succès.');
+        $taux = TauxTva::findOrFail($id);
+        $taux->update(['is_active' => false]);
+
+        $this->dispatch('notify', type: 'success', message: 'Taux TVA désactivé avec succès.');
     }
 
     public function render()
     {
+        abort_unless(auth()->user()?->can('compabilite.tva.lister'), 403);
+
         $query = TauxTva::query();
 
         if ($this->search) {
@@ -48,5 +52,10 @@ class TauxTvaList extends Component
 
         return view('livewire.comptabilite.taux-tva-list', compact('tauxTva'))
             ->layout('layouts.erp');
+    }
+
+    public function canDeclarer(): bool
+    {
+        return auth()->user()?->can('compabilite.tva.declarer') ?? false;
     }
 }

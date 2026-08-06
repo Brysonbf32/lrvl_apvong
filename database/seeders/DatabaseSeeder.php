@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Core\Models\Entite;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -10,6 +11,12 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(RolePermissionSeeder::class);
+
+        $defaultEntiteId = Entite::where('code', 'DEFAULT')->value('id');
+
+        if (!$defaultEntiteId) {
+            throw new \RuntimeException('L\'entité DEFAULT est requise avant la création des utilisateurs.');
+        }
 
         $users = [
             ['matricule' => 'ADMIN-001', 'prenom' => 'Super', 'nom' => 'Administrateur', 'email' => 'admin@apvong.org', 'role' => 'SUPER_ADMIN'],
@@ -35,8 +42,10 @@ class DatabaseSeeder extends Seeder
                     'prenom' => $data['prenom'],
                     'password' => bcrypt('password'),
                     'statut' => 'ACTIF',
+                    'entite_id' => $defaultEntiteId,
                 ]
             );
+            $user->update(['entite_id' => $defaultEntiteId]);
             $user->assignRole($data['role']);
         }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\Journal;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -26,6 +27,8 @@ class JournalForm extends Component
     #[On('openCreateJournal')]
     public function openCreate(): void
     {
+        abort_unless(auth()->user()?->can('compabilite.journal.creer') && auth()->user()->entite_id, 403);
+
         $this->resetForm();
         // Code généré automatiquement par le service centralisé.
         $this->code = app(\App\Services\ReferenceGeneratorService::class)->preview('journal');
@@ -35,7 +38,9 @@ class JournalForm extends Component
     #[On('openEditJournal')]
     public function openEdit($id): void
     {
-        $journal = Journal::findOrFail($id);
+        abort_unless(auth()->user()?->can('compabilite.journal.modifier') && auth()->user()->entite_id, 403);
+
+        $journal = Journal::where('entite_id', auth()->user()->entite_id)->findOrFail($id);
         $this->journal_id = $journal->id;
         $this->code = $journal->code;
         $this->libelle = $journal->libelle;
@@ -55,10 +60,20 @@ class JournalForm extends Component
 
     public function save(): void
     {
+        $user = auth()->user();
+        abort_unless($user?->can($this->journal_id ? 'compabilite.journal.modifier' : 'compabilite.journal.creer') && $user->entite_id, 403);
+
         // Le code est toujours généré par le service (jamais saisi). Au
         // ré-édition, on exclut le record courant de la contrainte d'unicité.
         $this->validate([
-            'code' => 'required|string|max:20|unique:journaux,code,' . ($this->journal_id ?? 'NULL') . ',id',
+            'code' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('journaux', 'code')
+                    ->where('entite_id', $user->entite_id)
+                    ->ignore($this->journal_id),
+            ],
             'libelle' => 'required|string|max:200',
             'type_journal' => 'required|string|max:50',
         ]);
@@ -67,11 +82,11 @@ class JournalForm extends Component
             'code' => $this->code,
             'libelle' => $this->libelle,
             'type_journal' => $this->type_journal,
-            'entite_id' => auth()->user()?->entite_id ?? 1,
+            'entite_id' => $user->entite_id,
         ];
 
         if ($this->journal_id) {
-            $journal = Journal::findOrFail($this->journal_id);
+            $journal = Journal::where('entite_id', $user->entite_id)->findOrFail($this->journal_id);
             $journal->update($data);
             $message = 'Journal mis à jour avec succès.';
         } else {

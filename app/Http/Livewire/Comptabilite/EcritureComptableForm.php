@@ -8,6 +8,7 @@ use App\Domain\Comptabilite\Models\LigneEcriture;
 use App\Domain\Comptabilite\Models\PlanComptable;
 use App\Services\AccountingService;
 use App\Services\ReferenceGeneratorService;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -37,7 +38,7 @@ class EcritureComptableForm extends Component
     protected $rules = [
         'libelle' => 'required|string|max:255',
         'date_ecriture' => 'required|date',
-        'reference_piece' => 'nullable|string|max:100',
+        'reference_piece' => 'required|string|max:100',
         'lignes' => 'required|array|min:2',
         'lignes.*.compte_id' => 'required|exists:plan_comptable,id',
         'lignes.*.libelle' => 'nullable|string|max:255',
@@ -76,7 +77,10 @@ class EcritureComptableForm extends Component
     #[Computed(persist: false)]
     public function journalOD(): ?Journal
     {
-        return Journal::where('code', 'OD')->where('statut', 'actif')->first();
+        return Journal::where('entite_id', auth()->user()?->entite_id)
+            ->where('code', 'OD')
+            ->where('statut', 'actif')
+            ->first();
     }
 
     #[Computed(persist: false)]
@@ -88,6 +92,7 @@ class EcritureComptableForm extends Component
         }
 
         $exercice = \App\Domain\Comptabilite\Models\ExerciceComptable::where('statut', 'OUVERT')
+            ->where('entite_id', auth()->user()?->entite_id)
             ->whereDate('date_debut', '<=', $this->date_ecriture ?: now()->toDateString())
             ->whereDate('date_fin', '>=', $this->date_ecriture ?: now()->toDateString())
             ->first();
@@ -139,6 +144,7 @@ class EcritureComptableForm extends Component
             return false;
         }
         return \App\Domain\Comptabilite\Models\ExerciceComptable::where('statut', 'OUVERT')
+            ->where('entite_id', auth()->user()?->entite_id)
             ->whereDate('date_debut', '<=', $this->date_ecriture)
             ->whereDate('date_fin', '>=', $this->date_ecriture)
             ->exists();
@@ -161,6 +167,8 @@ class EcritureComptableForm extends Component
     #[On('openCreateEcriture')]
     public function openCreate(): void
     {
+        abort_unless(auth()->user()?->can('compabilite.ecriture.creer') && auth()->user()->entite_id, 403);
+
         $this->resetForm();
         $this->showModal = true;
     }
@@ -168,7 +176,12 @@ class EcritureComptableForm extends Component
     #[On('openEditEcriture')]
     public function openEdit($id): void
     {
-        $ecriture = EcritureComptable::with('lignes')->findOrFail($id);
+        $user = auth()->user();
+        abort_unless($user?->can('compabilite.ecriture.modifier') && $user->entite_id, 403);
+
+        $ecriture = EcritureComptable::with('lignes')
+            ->whereHas('journal', fn ($journal) => $journal->where('entite_id', $user->entite_id))
+            ->findOrFail($id);
 
         if ($ecriture->statut === 'COMPTABILISE' || $ecriture->statut === 'ANNULE') {
             $this->dispatch('notify', type: 'error', message: 'Une écriture comptabilisée ou annulée ne peut pas être modifiée.');
@@ -243,6 +256,16 @@ class EcritureComptableForm extends Component
 
     public function save(): void
     {
+        $user = auth()->user();
+        abort_unless($user?->can($this->ecriture_id ? 'compabilite.ecriture.modifier' : 'compabilite.ecriture.creer') && $user->entite_id, 403);
+
+        try {
+            app(\App\Services\ExerciceComptableService::class)->assertDateDansExerciceOuvert($this->date_ecriture);
+        } catch (\Throwable $exception) {
+            $this->addError('date_ecriture', $exception->getMessage());
+            return;
+        }
+
         // Un backdating (date ≠ aujourd'hui) exige un motif justificatif.
         if ($this->isBackdating && !trim((string) $this->motif_backdating)) {
             $this->addError('motif_backdating', 'Un motif est obligatoire pour une saisie d\'écriture rétroactive.');
@@ -254,6 +277,16 @@ class EcritureComptableForm extends Component
         if (!$this->equilibre) {
             $this->addError('lignes', 'Le total des débits doit être égal au total des crédits.');
             return;
+        }
+
+        foreach ($this->lignes as $index => $ligne) {
+            $debit = (float) ($ligne['debit'] ?? 0);
+            $credit = (float) ($ligne['credit'] ?? 0);
+
+            if (($debit > 0) === ($credit > 0)) {
+                $this->addError("lignes.{$index}.debit", 'Renseignez un débit ou un crédit strictement positif, jamais les deux.');
+                return;
+            }
         }
 
         $journal = $this->journalOD;
@@ -271,26 +304,42 @@ class EcritureComptableForm extends Component
 
         try {
             $service = app(AccountingService::class);
+            $service->assertComptesAppartiennentEntite(
+                array_column($lignes, 'compte_id'),
+                (int) $journal->entite_id,
+            );
 
             if ($this->ecriture_id) {
-                $ecriture = EcritureComptable::findOrFail($this->ecriture_id);
-                $ecriture->update([
-                    'date_ecriture' => $this->date_ecriture,
-                    'date_comptable' => $this->date_ecriture,
-                    'libelle' => $this->libelle,
-                    'reference_piece' => $this->reference_piece ?: null,
-                    'module_source' => 'OD',
-                    'updated_by' => auth()->id(),
-                    'montant_total' => $this->totalDebit,
-                ]);
-                LigneEcriture::where('ecriture_id', $ecriture->id)->delete();
-                foreach ($lignes as $i => $ligne) {
-                    LigneEcriture::create($ligne + [
-                        'ecriture_id' => $ecriture->id,
-                        'devise_id' => \App\Domain\Core\Models\Devise::where('code', 'USD')->value('id'),
-                        'ordre' => $i + 1,
+                $ecriture = DB::transaction(function () use ($user, $lignes) {
+                    $ecriture = EcritureComptable::whereHas('journal', fn ($journal) => $journal->where('entite_id', $user->entite_id))
+                        ->lockForUpdate()
+                        ->findOrFail($this->ecriture_id);
+
+                    if ($ecriture->statut !== 'BROUILLON') {
+                        throw new \RuntimeException('Seule une écriture en brouillon peut être modifiée.');
+                    }
+
+                    $ecriture->update([
+                        'date_ecriture' => $this->date_ecriture,
+                        'date_comptable' => $this->date_ecriture,
+                        'libelle' => $this->libelle,
+                        'reference_piece' => $this->reference_piece,
+                        'module_source' => 'OD',
+                        'updated_by' => $user->id,
+                        'montant_total' => $this->totalDebit,
                     ]);
-                }
+
+                    LigneEcriture::where('ecriture_id', $ecriture->id)->delete();
+                    foreach ($lignes as $index => $ligne) {
+                        LigneEcriture::create($ligne + [
+                            'ecriture_id' => $ecriture->id,
+                            'devise_id' => \App\Domain\Core\Models\Devise::where('code', 'USD')->value('id'),
+                            'ordre' => $index + 1,
+                        ]);
+                    }
+
+                    return $ecriture;
+                });
                 $message = 'Écriture mise à jour avec succès.';
             } else {
                 $ecriture = $service->createEntry([
@@ -298,8 +347,9 @@ class EcritureComptableForm extends Component
                     'date' => $this->date_ecriture,
                     'date_comptable' => $this->date_ecriture,
                     'libelle' => $this->libelle,
-                    'reference_piece' => $this->reference_piece ?: null,
+                    'reference_piece' => $this->reference_piece,
                     'module_source' => 'OD',
+                    'entite_id' => $journal->entite_id,
                     'lignes' => $lignes,
                     'statut' => 'BROUILLON',
                 ]);
@@ -334,6 +384,7 @@ class EcritureComptableForm extends Component
     {
         return view('livewire.comptabilite.ecriture-comptable-form', [
             'comptes' => PlanComptable::where('is_active', true)
+                ->where('entite_id', auth()->user()?->entite_id)
                 ->orderBy('code')
                 ->get(['id', 'code', 'libelle']),
         ]);

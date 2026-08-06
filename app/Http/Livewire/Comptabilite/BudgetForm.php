@@ -29,7 +29,7 @@ class BudgetForm extends Component
     protected $rules = [
         'exercice_id' => 'required|exists:exercices_comptables,id',
         'compte_id' => 'required|exists:plan_comptable,id',
-        'periode' => 'required|string|max:7',
+        'periode' => 'required|date_format:Y-m',
         'montant_prevu' => 'required|numeric|min:0',
         'montant_engage' => 'required|numeric|min:0',
         'montant_realise' => 'required|numeric|min:0',
@@ -38,6 +38,8 @@ class BudgetForm extends Component
     #[On('openCreateBudget')]
     public function openCreate(): void
     {
+        abort_unless(auth()->user()?->can('compabilite.budget.creer') && auth()->user()->entite_id, 403);
+
         $this->resetForm();
         $this->showModal = true;
     }
@@ -45,7 +47,10 @@ class BudgetForm extends Component
     #[On('openEditBudget')]
     public function openEdit($id): void
     {
-        $budget = Budget::findOrFail($id);
+        $user = auth()->user();
+        abort_unless($user?->can('compabilite.budget.modifier') && $user->entite_id, 403);
+
+        $budget = $this->queryForEntite($user->entite_id)->findOrFail($id);
         $this->budget_id = $budget->id;
         $this->exercice_id = (string) $budget->exercice_id;
         $this->compte_id = (string) $budget->compte_id;
@@ -71,7 +76,24 @@ class BudgetForm extends Component
 
     public function save(): void
     {
+        $user = auth()->user();
+        abort_unless($user?->can($this->budget_id ? 'compabilite.budget.modifier' : 'compabilite.budget.creer') && $user->entite_id, 403);
+
         $this->validate();
+
+        $exercice = ExerciceComptable::where('entite_id', $user->entite_id)->find($this->exercice_id);
+        if (!$exercice) {
+            $this->addError('exercice_id', 'L\'exercice doit appartenir à votre entité.');
+            return;
+        }
+
+        $compte = PlanComptable::where('entite_id', $user->entite_id)
+            ->where('is_active', true)
+            ->find($this->compte_id);
+        if (!$compte) {
+            $this->addError('compte_id', 'Le compte doit être actif et appartenir à votre entité.');
+            return;
+        }
 
         $data = [
             'exercice_id' => $this->exercice_id,
@@ -83,7 +105,7 @@ class BudgetForm extends Component
         ];
 
         if ($this->budget_id) {
-            $budget = Budget::findOrFail($this->budget_id);
+            $budget = $this->queryForEntite($user->entite_id)->findOrFail($this->budget_id);
             $budget->update($data);
             $message = 'Budget mis à jour avec succès.';
         } else {
@@ -98,9 +120,18 @@ class BudgetForm extends Component
 
     public function render()
     {
+        $entiteId = auth()->user()?->entite_id;
+
         return view('livewire.comptabilite.budget-form', [
-            'exercices' => ExerciceComptable::orderBy('annee', 'desc')->get(),
-            'comptes' => PlanComptable::orderBy('code')->get(),
+            'exercices' => ExerciceComptable::where('entite_id', $entiteId)->orderBy('annee', 'desc')->get(),
+            'comptes' => PlanComptable::where('entite_id', $entiteId)->where('is_active', true)->orderBy('code')->get(),
         ]);
+    }
+
+    private function queryForEntite(int $entiteId): \Illuminate\Database\Eloquent\Builder
+    {
+        return Budget::query()
+            ->whereHas('exercice', fn ($exercice) => $exercice->where('entite_id', $entiteId))
+            ->whereHas('compte', fn ($compte) => $compte->where('entite_id', $entiteId));
     }
 }

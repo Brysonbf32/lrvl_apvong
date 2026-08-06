@@ -31,7 +31,7 @@ class AccountingService
      * Accepte indifféremment :
      *   - journal_code (string) OU journal_id (int)
      *   - date (string) OU date_ecriture (string)
-     *   - lignes avec compte_code (code accounts) OU compte_id (id plan_comptable)
+    *   - lignes avec compte_code (code plan_comptable) OU compte_id (id plan_comptable)
      *   - statut (BROUILLON par défaut, COMPTABILISE poste au Grand Livre)
      *   - exercice_id (int, optionnel sinon exercice OUVERT couvrant la date)
      *
@@ -40,7 +40,8 @@ class AccountingService
     public function createEntry(array $data): EcritureComptable
     {
         return DB::transaction(function () use ($data) {
-            $journal = $this->resolveJournal($data);
+            $entiteId = $this->resolveEntiteId($data);
+            $journal = $this->resolveJournal($data, $entiteId);
 
             $date = $data['date'] ?? $data['date_ecriture'] ?? now()->toDateString();
             $dateComptable = $data['date_comptable'] ?? now()->toDateString();
@@ -56,10 +57,17 @@ class AccountingService
                 throw new \RuntimeException("Aucun exercice comptable ouvert pour la date $date.");
             }
 
-            $user = $data['user'] ?? auth()->user();
+            $user = $data['user']
+                ?? (isset($data['user_id']) ? User::find($data['user_id']) : null)
+                ?? (isset($data['cree_par']) ? User::find($data['cree_par']) : null)
+                ?? auth()->user();
 
             if (empty($data['lignes'])) {
                 throw new \RuntimeException("Une écriture doit contenir au moins une ligne.");
+            }
+
+            if (blank($data['reference_piece'] ?? null) && !isset($data['reference_type'], $data['reference_id'])) {
+                throw new \RuntimeException("Une pièce justificative est obligatoire pour chaque écriture.");
             }
 
             foreach ($data['lignes'] as $ligne) {
@@ -67,6 +75,9 @@ class AccountingService
                 $credit = (float) ($ligne['credit'] ?? 0);
                 if ($debit < 0 || $credit < 0) {
                     throw new \RuntimeException("Les montants d'une écriture ne peuvent pas être négatifs.");
+                }
+                if (($debit > 0) === ($credit > 0)) {
+                    throw new \RuntimeException("Chaque ligne doit comporter un débit ou un crédit strictement positif, mais pas les deux.");
                 }
             }
 
@@ -80,6 +91,11 @@ class AccountingService
             }
 
             $numero = $this->nextNumber($exercice->id, $journal->id);
+
+            // Une comptabilisation immédiate part toujours d'un brouillon :
+            // postEntry() est seul autorisé à passer l'écriture à COMPTABILISE
+            // (contrôle d'idempotence et validation de la pièce/l'équilibre).
+            $statut = $data['statut'] ?? 'BROUILLON';
 
             $ecriture = EcritureComptable::create([
                 'numero_ecriture' => $numero,
@@ -95,21 +111,24 @@ class AccountingService
                 'devise' => $data['devise'] ?? 'USD',
                 'taux_change' => $data['taux_change'] ?? 1,
                 'montant_total' => $totalDebit,
-                'statut' => $data['statut'] ?? 'BROUILLON',
+                'statut' => $statut === 'COMPTABILISE' ? 'BROUILLON' : $statut,
                 'cree_par' => $user?->id,
                 'updated_by' => $user?->id,
             ]);
 
             foreach ($data['lignes'] as $i => $ligne) {
-                $compteId = $ligne['compte_id'] ?? $this->resolveCompteId($ligne['compte_code'] ?? null);
+                $compteId = $ligne['compte_id'] ?? $this->resolveCompteId($ligne['compte_code'] ?? null, $entiteId);
                 if (!$compteId) {
                     throw new \RuntimeException(
                         "Compte comptable introuvable pour le code '" . ($ligne['compte_code'] ?? '?') . "'."
                     );
                 }
 
-                $compte = PlanComptable::find($compteId);
-                if ($compte && !$compte->is_active) {
+                $compte = PlanComptable::where('entite_id', $entiteId)->find($compteId);
+                if (!$compte) {
+                    throw new \RuntimeException('Le compte comptable sélectionné n\'appartient pas à l\'entité de l\'écriture.');
+                }
+                if (!$compte->is_active) {
                     throw new \RuntimeException(
                         "Le compte comptable '" . $compte->code . " " . $compte->libelle . "' est inactif."
                     );
@@ -137,8 +156,9 @@ class AccountingService
                 ]);
             }
 
-            if (($data['statut'] ?? 'BROUILLON') === 'COMPTABILISE') {
+            if ($statut === 'COMPTABILISE') {
                 $this->postEntry($ecriture->id, $user);
+                $ecriture->refresh();
             }
 
             return $ecriture;
@@ -148,13 +168,16 @@ class AccountingService
     /**
      * Résout le journal : journal explicite (code/id) sinon dérivation automatique depuis le module.
      */
-    private function resolveJournal(array $data): Journal
+    private function resolveJournal(array $data, int $entiteId): Journal
     {
         if (isset($data['journal_code'])) {
-            return Journal::where('code', $data['journal_code'])->firstOrFail();
+            return Journal::where('entite_id', $entiteId)
+                ->where('code', $data['journal_code'])
+                ->where('statut', 'actif')
+                ->firstOrFail();
         }
         if (isset($data['journal_id'])) {
-            return Journal::findOrFail($data['journal_id']);
+            return Journal::where('entite_id', $entiteId)->findOrFail($data['journal_id']);
         }
 
         $module = strtoupper((string) ($data['module_source'] ?? ''));
@@ -164,7 +187,7 @@ class AccountingService
             'ACHATS' => 'ACHAT',
             'TRESORERIE' => 'BQ',
             'RH', 'PAIE' => 'PAIE',
-            'IMMOBILISATIONS' => 'ADJ',
+            'IMMOBILISATIONS' => 'ACQ',
             'AGR' => 'AGR',
             'FINANCEMENTS' => 'FIN',
             'BUDGETS' => 'GENERAL',
@@ -173,7 +196,10 @@ class AccountingService
             default => 'OD',
         };
 
-        $journal = Journal::where('code', $code)->where('statut', 'actif')->first();
+        $journal = Journal::where('entite_id', $entiteId)
+            ->where('code', $code)
+            ->where('statut', 'actif')
+            ->first();
         if ($journal) {
             return $journal;
         }
@@ -189,10 +215,10 @@ class AccountingService
             'VENTE' => 'VENTES',
             'ACHAT' => 'ACHATS',
             'BQ', 'TRES', 'BANQUE' => 'TRESORERIE',
-            'PAIE' => 'RH',
-            'ADJ', 'IMMO' => 'IMMOBILISATIONS',
+            'PAIE' => 'PAIE',
+            'ACQ', 'ADJ', 'IMMO' => 'IMMOBILISATIONS',
             'AGR' => 'AGR',
-            'FINANCEMENT' => 'FINANCEMENTS',
+            'FIN', 'FINANCEMENT' => 'FINANCEMENTS',
             'TVA' => 'TVA',
             'STOCK' => 'STOCKS',
             default => 'OD',
@@ -220,37 +246,43 @@ class AccountingService
         return null;
     }
 
-    private function resolveCompteId(?string $compteCode): ?int
+    private function resolveCompteId(?string $compteCode, int $entiteId): ?int
     {
         if (!$compteCode) return null;
-        $pc = PlanComptable::where('code', $compteCode)->first();
-        if ($pc) return $pc->id;
 
-        $account = Account::where('code', $compteCode)->first();
-        if (!$account) return null;
+        return PlanComptable::where('entite_id', $entiteId)
+            ->where('code', $compteCode)
+            ->where('is_active', true)
+            ->value('id');
+    }
 
-        $entite = \App\Domain\Core\Models\Entite::first();
-        if (!$entite) return null;
+    private function resolveEntiteId(array $data): int
+    {
+        if (isset($data['entite_id'])) {
+            return (int) $data['entite_id'];
+        }
 
-        $classe = substr($compteCode, 0, 1);
-        $type = match ($classe) {
-            '1' => 'PASSIF',
-            '2', '3' => 'ACTIF',
-            '4' => 'TIERS',
-            '5' => 'TRESORERIE',
-            '6' => 'CHARGE',
-            '7' => 'PRODUIT',
-            default => 'PASSIF',
-        };
+        $user = $data['user']
+            ?? (isset($data['user_id']) ? User::find($data['user_id']) : null)
+            ?? auth()->user();
 
-        return PlanComptable::create([
-            'entite_id' => $entite->id,
-            'code' => $compteCode,
-            'libelle' => $account->label,
-            'classe' => $classe,
-            'type_compte' => $type,
-            'is_active' => true,
-        ])->id;
+        if ($user?->entite_id) {
+            return (int) $user->entite_id;
+        }
+
+        return (int) \App\Domain\Core\Models\Entite::query()->value('id');
+    }
+
+    public function assertComptesAppartiennentEntite(array $compteIds, int $entiteId): void
+    {
+        $compteIds = array_values(array_unique(array_map('intval', $compteIds)));
+        $count = PlanComptable::where('entite_id', $entiteId)
+            ->whereIn('id', $compteIds)
+            ->count();
+
+        if ($count !== count($compteIds)) {
+            throw new \RuntimeException('Un ou plusieurs comptes sélectionnés n\'appartiennent pas à l\'entité de l\'écriture.');
+        }
     }
 
     public function postEntry(int $ecritureId, ?User $user = null): void
@@ -269,6 +301,29 @@ class AccountingService
                 throw new \RuntimeException(
                     "Impossible de comptabiliser une écriture annulée ({$ecriture->numero_ecriture})."
                 );
+            }
+
+            if (blank($ecriture->reference_piece)) {
+                throw new \RuntimeException(
+                    "Impossible de comptabiliser l'écriture {$ecriture->numero_ecriture} sans pièce justificative."
+                );
+            }
+
+            if ($ecriture->lignes->isEmpty() || !$ecriture->equilibre) {
+                throw new \RuntimeException(
+                    "Impossible de comptabiliser l'écriture {$ecriture->numero_ecriture} : Débit et Crédit doivent être équilibrés."
+                );
+            }
+
+            foreach ($ecriture->lignes as $ligne) {
+                $debit = (float) $ligne->debit;
+                $credit = (float) $ligne->credit;
+
+                if (($debit > 0) === ($credit > 0)) {
+                    throw new \RuntimeException(
+                        "Impossible de comptabiliser l'écriture {$ecriture->numero_ecriture} : chaque ligne doit avoir un seul sens."
+                    );
+                }
             }
 
             // Verrouillage de période : l'exercice doit être ouvert.
@@ -358,6 +413,7 @@ class AccountingService
                 'journal_code' => $ecriture->journal->code,
                 'date' => $dateAnnulation,
                 'libelle' => 'Annulation écriture ' . $ecriture->numero_ecriture,
+                'reference_piece' => $ecriture->numero_ecriture,
                 'lignes' => $lignes,
                 'user' => $user,
                 'module_source' => $ecriture->module_source,

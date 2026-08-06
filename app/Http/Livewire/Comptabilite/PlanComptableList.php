@@ -44,17 +44,19 @@ class PlanComptableList extends Component
     {
     }
 
-    public function delete($id): void
+    public function deactivate(int $id): void
     {
-        $compte = PlanComptable::findOrFail($id);
-        $compte->delete();
+        abort_unless(auth()->user()?->can('compabilite.plan-comptable.modifier'), 403);
 
-        $this->dispatch('notify', type: 'success', message: 'Compte supprimé avec succès.');
+        $compte = $this->query()->findOrFail($id);
+        $compte->update(['is_active' => false]);
+
+        $this->dispatch('notify', type: 'success', message: 'Compte désactivé avec succès. Les écritures historiques sont conservées.');
     }
 
     public function render()
     {
-        $query = PlanComptable::with(['compteParent']);
+        $query = $this->query();
 
         if ($this->search) {
             $query->where(function ($q) {
@@ -75,5 +77,16 @@ class PlanComptableList extends Component
 
         return view('livewire.comptabilite.plan-comptable-list', compact('comptes'))
             ->layout('layouts.erp');
+    }
+
+    private function query(): \Illuminate\Database\Eloquent\Builder
+    {
+        $user = auth()->user();
+
+        abort_unless($user?->can('compabilite.plan-comptable.lister') && $user->entite_id, 403);
+
+        return PlanComptable::query()
+            ->with(['compteParent'])
+            ->where('entite_id', $user->entite_id);
     }
 }

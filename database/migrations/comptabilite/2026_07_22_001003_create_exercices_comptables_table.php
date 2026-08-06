@@ -13,7 +13,7 @@ return new class extends Migration
             $table->charset('utf8mb4');
 
             $table->id();
-            $table->foreignId('entite_id')->constrained('entites')->cascadeOnDelete();
+            $table->foreignId('entite_id')->constrained('entites')->restrictOnDelete();
             $table->integer('annee');
             $table->date('date_debut');
             $table->date('date_fin');

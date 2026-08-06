@@ -3,7 +3,6 @@
 namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\ExerciceComptable;
-use App\Domain\Core\Models\Entite;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -28,7 +27,7 @@ class ExerciceComptableForm extends Component
         'annee' => 'required|integer|min:2000|max:2100',
         'date_debut' => 'required|date',
         'date_fin' => 'required|date|after:date_debut',
-        'statut' => 'required|string|in:OUVERT,CLOTURE,EN_COURS',
+        'statut' => 'required|string|in:OUVERT',
     ];
 
     public function mount(): void
@@ -42,14 +41,20 @@ class ExerciceComptableForm extends Component
     #[On('openCreateExercice')]
     public function openCreate(): void
     {
+        abort_unless(auth()->user()?->can('compabilite.exercice.creer') && auth()->user()->entite_id, 403);
+
         $this->resetForm();
+        $this->entite_id = (string) auth()->user()->entite_id;
         $this->showModal = true;
     }
 
     #[On('openEditExercice')]
     public function openEdit($id): void
     {
-        $exercice = ExerciceComptable::findOrFail($id);
+        $user = auth()->user();
+        abort_unless($user?->can('compabilite.exercice.modifier') && $user->entite_id, 403);
+
+        $exercice = ExerciceComptable::where('entite_id', $user->entite_id)->findOrFail($id);
         $this->exercice_id = $exercice->id;
         $this->entite_id = (string) $exercice->entite_id;
         $this->annee = (string) $exercice->annee;
@@ -73,6 +78,27 @@ class ExerciceComptableForm extends Component
 
     public function save(): void
     {
+        $user = auth()->user();
+        abort_unless($user?->can($this->exercice_id ? 'compabilite.exercice.modifier' : 'compabilite.exercice.creer') && $user->entite_id, 403);
+
+        $this->entite_id = (string) $user->entite_id;
+
+        if ($this->exercice_id) {
+            $exercice = ExerciceComptable::where('entite_id', $user->entite_id)->findOrFail($this->exercice_id);
+
+            if ($exercice->statut !== 'OUVERT') {
+                $this->addError('statut', 'Un exercice clôturé ne peut pas être modifié. Utilisez la réouverture autorisée avant toute correction.');
+                return;
+            }
+
+            if ((int) $this->entite_id !== (int) $exercice->entite_id) {
+                $this->addError('entite_id', 'L\'entité d\'un exercice existant ne peut pas être modifiée.');
+                return;
+            }
+        }
+
+        $this->statut = 'OUVERT';
+
         // Add conditional unique validation
         $this->rules['annee'] = $this->exercice_id 
             ? 'required|integer|min:2000|max:2100|unique:exercices_comptables,annee,' . $this->exercice_id . ',id,entite_id,' . $this->entite_id
@@ -89,7 +115,7 @@ class ExerciceComptableForm extends Component
         ];
 
         if ($this->exercice_id) {
-            $exercice = ExerciceComptable::findOrFail($this->exercice_id);
+            $exercice = ExerciceComptable::where('entite_id', $user->entite_id)->findOrFail($this->exercice_id);
             $exercice->update($data);
             $message = 'Exercice mis à jour avec succès.';
         } else {
@@ -112,10 +138,6 @@ class ExerciceComptableForm extends Component
 
     public function render()
     {
-        $entites = Entite::orderBy('nom')->get();
-
-        return view('livewire.comptabilite.exercice-comptable-form', [
-            'entites' => $entites,
-        ]);
+        return view('livewire.comptabilite.exercice-comptable-form');
     }
 }

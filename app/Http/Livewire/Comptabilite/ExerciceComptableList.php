@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\ExerciceComptable;
+use App\Services\ExerciceComptableService;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -43,61 +44,44 @@ class ExerciceComptableList extends Component
 
     public function cloturerExercice($id): void
     {
-        $exercice = ExerciceComptable::findOrFail($id);
-
-        // Contrôle d'équilibre avant clôture : le bilan de l'exercice doit être équilibré.
-        $soldes = app(\App\Services\ComptabiliteService::class)->soldesParCompte(
-            (int) $exercice->id,
-            $exercice->date_debut?->toDateString(),
-            $exercice->date_fin?->toDateString(),
-        );
-
-        $totaux = app(\App\Services\ComptabiliteService::class)->totaux(
-            (int) $exercice->id,
-            $exercice->date_debut?->toDateString(),
-            $exercice->date_fin?->toDateString(),
-        );
-
-        if (abs($totaux['debit'] - $totaux['credit']) > 0.01) {
-            $this->dispatch('notify', type: 'error', message: 'Clôture impossible : le total Débit et Crédit de l\'exercice ne balancent pas.');
-            return;
+        try {
+            app(ExerciceComptableService::class)->cloturer((int) $id);
+            $this->dispatch('notify', type: 'success', message: 'Exercice clôturé avec succès.');
+            $this->dispatch('exercice-clotured');
+        } catch (\Throwable $exception) {
+            $this->dispatch('notify', type: 'error', message: $exception->getMessage());
         }
-
-        $exercice->update([
-            'statut' => 'CLOTURE',
-            'cloture_par' => auth()->id(),
-            'date_cloture' => now(),
-        ]);
-
-        $this->dispatch('notify', type: 'success', message: 'Exercice clôturé avec succès.');
-        $this->dispatch('exercice-clotured');
     }
 
     public function reouvrirExercice($id): void
     {
-        $exercice = ExerciceComptable::findOrFail($id);
-        $exercice->update([
-            'statut' => 'OUVERT',
-            'cloture_par' => null,
-            'date_cloture' => null,
-        ]);
-
-        $this->dispatch('notify', type: 'success', message: 'Exercice rouvert avec succès.');
-        $this->dispatch('exercice-clotured');
+        try {
+            app(ExerciceComptableService::class)->reouvrir((int) $id);
+            $this->dispatch('notify', type: 'success', message: 'Exercice rouvert avec succès.');
+            $this->dispatch('exercice-clotured');
+        } catch (\Throwable $exception) {
+            $this->dispatch('notify', type: 'error', message: $exception->getMessage());
+        }
     }
 
     public function deleteExercice($id): void
     {
-        $exercice = ExerciceComptable::findOrFail($id);
-        $exercice->delete();
-
-        $this->dispatch('notify', type: 'success', message: 'Exercice supprimé avec succès.');
-        $this->dispatch('exercice-deleted');
+        try {
+            app(ExerciceComptableService::class)->supprimer((int) $id);
+            $this->dispatch('notify', type: 'success', message: 'Exercice supprimé avec succès.');
+            $this->dispatch('exercice-deleted');
+        } catch (\Throwable $exception) {
+            $this->dispatch('notify', type: 'error', message: $exception->getMessage());
+        }
     }
 
     public function render()
     {
+        $user = auth()->user();
+        abort_unless($user?->can('compabilite.exercice.lister') && $user->entite_id, 403);
+
         $query = ExerciceComptable::with(['entite', 'cloturePar'])
+            ->where('entite_id', $user->entite_id)
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
                     $q->where('annee', 'like', '%' . $this->search . '%')
@@ -113,16 +97,10 @@ class ExerciceComptableList extends Component
                 $query->where('statut', $this->selectedStatut);
             });
 
-        // Check if user has permission to see all exercices
-        if (!auth()->user()?->hasPermissionTo('compabilite.exercice.lister')) {
-            // Filter by user's entité or other logic if needed
-            $query->where('entite_id', auth()->user()->entite_id ?? 0);
-        }
-
         $exercices = $query->orderBy($this->sortField, $this->sortDirection)
             ->paginate(15);
 
-        $entites = \App\Domain\Core\Models\Entite::orderBy('nom')->get();
+        $entites = \App\Domain\Core\Models\Entite::whereKey($user->entite_id)->get();
         $statuts = ['OUVERT', 'CLOTURE', 'EN_COURS'];
 
         return view('livewire.comptabilite.exercice-comptable-list', [

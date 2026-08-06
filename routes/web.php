@@ -10,17 +10,17 @@ Route::middleware(['auth'])->group(function () {
     Route::view('profile', 'profile')->name('profile');
 
     // Comptabilité
-    Route::prefix('comptabilite')->name('comptabilite.')->middleware('permission:compabilite.plan-comptable.lister')->group(function () {
-        Route::view('plan-comptable', 'livewire.comptabilite.plan-comptable')->name('plan-comptable');
-        Route::view('journaux', 'livewire.comptabilite.journaux')->name('journaux');
-        Route::view('ecritures', 'livewire.comptabilite.ecritures')->name('ecritures');
-        Route::get('ecritures/impression', \App\Http\Controllers\Comptabilite\EcritureImpressionController::class)->middleware('permission:compabilite.ecriture.exporter')->name('ecritures.impression');
-        Route::view('exercices', 'livewire.comptabilite.exercices')->name('exercices');
-        Route::view('grand-livre', 'livewire.comptabilite.grand-livre')->name('grand-livre');
-        Route::view('balance', 'livewire.comptabilite.balance')->name('balance');
-        Route::view('balance-auxiliaire', 'livewire.comptabilite.balance-auxiliaire')->name('balance-auxiliaire');
-        Route::view('tva', 'livewire.comptabilite.tva')->name('tva');
-        Route::view('budgets', 'livewire.comptabilite.budgets')->name('budgets');
+    Route::prefix('comptabilite')->name('comptabilite.')->group(function () {
+        Route::view('plan-comptable', 'livewire.comptabilite.plan-comptable')->middleware('permission:compabilite.plan-comptable.lister')->name('plan-comptable');
+        Route::view('journaux', 'livewire.comptabilite.journaux')->middleware('permission:compabilite.journal.lister')->name('journaux');
+        Route::view('ecritures', 'livewire.comptabilite.ecritures')->middleware('permission:compabilite.ecriture.lister')->name('ecritures');
+        Route::get('ecritures/impression', \App\Http\Controllers\Comptabilite\EcritureImpressionController::class)->middleware(['permission:compabilite.ecriture.lister', 'permission:compabilite.ecriture.imprimer'])->name('ecritures.impression');
+        Route::view('exercices', 'livewire.comptabilite.exercices')->middleware('permission:compabilite.exercice.lister')->name('exercices');
+        Route::view('grand-livre', 'livewire.comptabilite.grand-livre')->middleware('permission:compabilite.etat.grand-livre')->name('grand-livre');
+        Route::view('balance', 'livewire.comptabilite.balance')->middleware('permission:compabilite.etat.balance')->name('balance');
+        Route::view('balance-auxiliaire', 'livewire.comptabilite.balance-auxiliaire')->middleware('permission:compabilite.etat.balance')->name('balance-auxiliaire');
+        Route::view('tva', 'livewire.comptabilite.tva')->middleware('permission:compabilite.tva.lister')->name('tva');
+        Route::view('budgets', 'livewire.comptabilite.budgets')->middleware('permission:compabilite.budget.lister')->name('budgets');
     });
 
     // Trésorerie

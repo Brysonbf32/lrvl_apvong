@@ -18,24 +18,26 @@ class HandleAssetDisposed
         $gainLoss = $event->salePrice - $event->netBookValue;
 
         $lines = [
-            ['account_code' => '131', 'debit' => 0, 'credit' => $event->netBookValue, 'libelle' => 'Sortie immobilisation: ' . $event->description],
-            ['account_code' => '111', 'debit' => $event->salePrice, 'credit' => 0, 'libelle' => 'Prix cession: ' . $event->description],
+            ['account_code' => '231', 'debit' => 0, 'credit' => $event->netBookValue, 'libelle' => 'Sortie immobilisation: ' . $event->description],
+            ['account_code' => '5011', 'debit' => $event->salePrice, 'credit' => 0, 'libelle' => 'Prix cession: ' . $event->description],
         ];
 
-        if ($gainLoss >= 0) {
+        if ($gainLoss > 0) {
             $lines[] = [
-                'account_code' => $gainLoss > 0 ? '42' : '54',
+                'account_code' => '754',
                 'debit' => 0,
-                'credit' => abs($gainLoss),
+                'credit' => $gainLoss,
                 'libelle' => 'Résultat cession: ' . $event->description,
             ];
         } else {
-            $lines[] = [
-                'account_code' => '54',
-                'debit' => abs($gainLoss),
-                'credit' => 0,
-                'libelle' => 'Moins-value cession: ' . $event->description,
-            ];
+            if ($gainLoss < 0) {
+                $lines[] = [
+                    'account_code' => '654',
+                    'debit' => abs($gainLoss),
+                    'credit' => 0,
+                    'libelle' => 'Moins-value cession: ' . $event->description,
+                ];
+            }
         }
 
         $this->postingEngine->process([

@@ -13,8 +13,8 @@ return new class extends Migration
             $table->charset('utf8mb4');
 
             $table->id();
-            $table->foreignId('ecriture_id')->constrained('ecritures_comptables')->cascadeOnDelete();
-            $table->foreignId('compte_id')->constrained('plan_comptable')->cascadeOnDelete();
+            $table->foreignId('ecriture_id')->constrained('ecritures_comptables')->restrictOnDelete();
+            $table->foreignId('compte_id')->constrained('plan_comptable')->restrictOnDelete();
             $table->string('libelle', 255)->nullable();
             $table->decimal('debit', 18, 2)->default(0);
             $table->decimal('credit', 18, 2)->default(0);

@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (!Schema::hasTable('tranches_financement')) {
+            return;
+        }
+
         Schema::table('tranches_financement', function (Blueprint $table) {
             $table->string('numero_tranche', 50)->change();
         });
@@ -15,6 +19,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (!Schema::hasTable('tranches_financement')) {
+            return;
+        }
+
         Schema::table('tranches_financement', function (Blueprint $table) {
             $table->integer('numero_tranche')->change();
         });

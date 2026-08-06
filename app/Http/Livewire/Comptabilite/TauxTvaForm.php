@@ -27,6 +27,8 @@ class TauxTvaForm extends Component
     #[On('openCreateTauxTva')]
     public function openCreate(): void
     {
+        abort_unless(auth()->user()?->can('compabilite.tva.declarer'), 403);
+
         $this->resetForm();
         $this->showModal = true;
     }
@@ -34,6 +36,8 @@ class TauxTvaForm extends Component
     #[On('openEditTauxTva')]
     public function openEdit($id): void
     {
+        abort_unless(auth()->user()?->can('compabilite.tva.declarer'), 403);
+
         $taux = TauxTva::findOrFail($id);
         $this->taux_tva_id = $taux->id;
         $this->libelle = $taux->libelle;
@@ -54,6 +58,8 @@ class TauxTvaForm extends Component
 
     public function save(): void
     {
+        abort_unless(auth()->user()?->can('compabilite.tva.declarer'), 403);
+
         $this->validate();
 
         $data = [

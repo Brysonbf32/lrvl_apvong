@@ -24,17 +24,6 @@
                         </div>
                     @endif
 
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Entité <span class="text-red-500">*</span></label>
-                        <select wire:model="entite_id" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                            <option value="">Sélectionnez</option>
-                            @foreach($entites as $entite)
-                                <option value="{{ $entite->id }}">{{ $entite->nom }}</option>
-                            @endforeach
-                        </select>
-                        @error('entite_id') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
-                    </div>
-
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Année <span class="text-red-500">*</span></label>
@@ -42,13 +31,9 @@
                             @error('annee') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Statut <span class="text-red-500">*</span></label>
-                            <select wire:model="statut" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                                <option value="OUVERT">OUVERT</option>
-                                <option value="EN_COURS">EN COURS</option>
-                                <option value="CLOTURE" {{ $exercice_id ? '' : 'disabled' }}>CLOTURE</option>
-                            </select>
-                            @error('statut') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Statut</label>
+                            <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-300">OUVERT</div>
+                            <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">La clôture et la réouverture sont contrôlées séparément.</p>
                         </div>
                     </div>
 

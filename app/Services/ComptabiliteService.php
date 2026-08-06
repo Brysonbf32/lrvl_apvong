@@ -28,8 +28,10 @@ class ComptabiliteService
      */
     public function ecritures(?int $exerciceId = null, ?string $from = null, ?string $to = null)
     {
+        $entiteId = $this->entiteId();
         $query = EcritureComptable::with(['journal', 'lignes', 'lignes.compte'])
-            ->whereIn('statut', self::STATUTS_COMPTABILISES);
+            ->whereIn('statut', self::STATUTS_COMPTABILISES)
+            ->when($entiteId, fn ($q) => $q->whereHas('journal', fn ($journal) => $journal->where('entite_id', $entiteId)));
 
         if ($exerciceId) {
             $query->where('exercice_id', $exerciceId);
@@ -49,9 +51,13 @@ class ComptabiliteService
      */
     public function lignes(?int $exerciceId = null, ?string $from = null, ?string $to = null): Collection
     {
+        $entiteId = $this->entiteId();
         return LigneEcriture::query()
             ->join('ecritures_comptables', 'lignes_ecritures.ecriture_id', '=', 'ecritures_comptables.id')
+            ->join('journaux', 'journaux.id', '=', 'ecritures_comptables.journal_id')
+            ->with('compte')
             ->whereIn('ecritures_comptables.statut', self::STATUTS_COMPTABILISES)
+            ->when($entiteId, fn ($q) => $q->where('journaux.entite_id', $entiteId))
             ->when($exerciceId, fn ($q) => $q->where('ecritures_comptables.exercice_id', $exerciceId))
             ->when($from, fn ($q) => $q->where('ecritures_comptables.date_ecriture', '>=', $from))
             ->when($to, fn ($q) => $q->where('ecritures_comptables.date_ecriture', '<=', $to))
@@ -72,9 +78,12 @@ class ComptabiliteService
      */
     public function totaux(?int $exerciceId = null, ?string $from = null, ?string $to = null): array
     {
+        $entiteId = $this->entiteId();
         $row = LigneEcriture::query()
             ->join('ecritures_comptables', 'lignes_ecritures.ecriture_id', '=', 'ecritures_comptables.id')
+            ->join('journaux', 'journaux.id', '=', 'ecritures_comptables.journal_id')
             ->whereIn('ecritures_comptables.statut', self::STATUTS_COMPTABILISES)
+            ->when($entiteId, fn ($q) => $q->where('journaux.entite_id', $entiteId))
             ->when($exerciceId, fn ($q) => $q->where('ecritures_comptables.exercice_id', $exerciceId))
             ->when($from, fn ($q) => $q->where('ecritures_comptables.date_ecriture', '>=', $from))
             ->when($to, fn ($q) => $q->where('ecritures_comptables.date_ecriture', '<=', $to))
@@ -110,8 +119,10 @@ class ComptabiliteService
     public function balanceGenerale(?int $exerciceId = null, ?string $from = null, ?string $to = null): Collection
     {
         $soldes = $this->soldesParCompte($exerciceId, $from, $to);
+        $entiteId = $this->entiteId();
 
-        return PlanComptable::orderBy('code')->get()->map(function (PlanComptable $compte) use ($soldes) {
+        return PlanComptable::when($entiteId, fn ($q) => $q->where('entite_id', $entiteId))
+            ->orderBy('code')->get()->map(function (PlanComptable $compte) use ($soldes) {
             $s = $soldes[$compte->id] ?? ['debit' => 0.0, 'credit' => 0.0, 'solde' => 0.0];
 
             return [
@@ -157,7 +168,8 @@ class ComptabiliteService
             ->where('compte_id', $compteId)
             ->sortBy([fn ($a, $b) => $a->date_ecriture <=> $b->date_ecriture, fn ($a, $b) => $a->id <=> $b->id]);
 
-        $compte = PlanComptable::find($compteId);
+        $compte = PlanComptable::when($this->entiteId(), fn ($q, $entiteId) => $q->where('entite_id', $entiteId))
+            ->find($compteId);
         $normalDebit = !$compte || in_array($compte->classe, ['2', '3', '5'], true);
 
         $solde = 0.0;
@@ -255,7 +267,17 @@ class ComptabiliteService
 
     private function comptes(): Collection
     {
-        return $this->comptesCache ??= PlanComptable::orderBy('code')->get()->keyBy('id');
+        $entiteId = $this->entiteId();
+
+        return $this->comptesCache ??= PlanComptable::when($entiteId, fn ($q) => $q->where('entite_id', $entiteId))
+            ->orderBy('code')
+            ->get()
+            ->keyBy('id');
+    }
+
+    private function entiteId(): ?int
+    {
+        return auth()->user()?->entite_id ? (int) auth()->user()->entite_id : null;
     }
 
     private function compte(int $id): ?PlanComptable

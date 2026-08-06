@@ -9,34 +9,46 @@ class EcritureImpressionController
 {
     public function __invoke(Request $request)
     {
-        $query = EcritureComptable::with(['journal', 'lignes.compte']);
+        abort_unless($request->user()?->can('compabilite.ecriture.imprimer') && $request->user()->entite_id, 403);
 
-        if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('numero_ecriture', 'like', '%' . $request->search . '%')
-                  ->orWhere('libelle', 'like', '%' . $request->search . '%')
-                  ->orWhere('reference_piece', 'like', '%' . $request->search . '%');
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'statut' => ['nullable', 'in:BROUILLON,VALIDE,COMPTABILISE,ANNULE'],
+            'journal' => ['nullable', 'integer'],
+            'module' => ['nullable', 'string', 'max:30'],
+            'debut' => ['nullable', 'date'],
+            'fin' => ['nullable', 'date', 'after_or_equal:debut'],
+        ]);
+
+        $query = EcritureComptable::with(['journal', 'lignes.compte'])
+            ->whereHas('journal', fn ($journal) => $journal->where('entite_id', $request->user()->entite_id));
+
+        if (!empty($validated['search'])) {
+            $query->where(function ($q) use ($validated) {
+                $q->where('numero_ecriture', 'like', '%' . $validated['search'] . '%')
+                  ->orWhere('libelle', 'like', '%' . $validated['search'] . '%')
+                  ->orWhere('reference_piece', 'like', '%' . $validated['search'] . '%');
             });
         }
 
-        if ($request->filled('statut')) {
-            $query->where('statut', $request->statut);
+        if (!empty($validated['statut'])) {
+            $query->where('statut', $validated['statut']);
         }
 
-        if ($request->filled('journal')) {
-            $query->where('journal_id', $request->journal);
+        if (!empty($validated['journal'])) {
+            $query->where('journal_id', $validated['journal']);
         }
 
-        if ($request->filled('module')) {
-            $query->where('module_source', $request->module);
+        if (!empty($validated['module'])) {
+            $query->where('module_source', $validated['module']);
         }
 
-        if ($request->filled('debut')) {
-            $query->whereDate('date_ecriture', '>=', $request->debut);
+        if (!empty($validated['debut'])) {
+            $query->whereDate('date_ecriture', '>=', $validated['debut']);
         }
 
-        if ($request->filled('fin')) {
-            $query->whereDate('date_ecriture', '<=', $request->fin);
+        if (!empty($validated['fin'])) {
+            $query->whereDate('date_ecriture', '<=', $validated['fin']);
         }
 
         $ecritures = $query->orderBy('date_ecriture', 'desc')->orderBy('id', 'desc')->get();

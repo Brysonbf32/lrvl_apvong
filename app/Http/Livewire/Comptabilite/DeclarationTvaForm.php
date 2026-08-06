@@ -25,17 +25,18 @@ class DeclarationTvaForm extends Component
     public bool $showModal = false;
 
     protected $rules = [
-        'periode' => 'required|string|max:7',
+        'periode' => 'required|date_format:Y-m',
         'montant_collectee' => 'required|numeric|min:0',
         'montant_deductible' => 'required|numeric|min:0',
         'montant_du' => 'required|numeric|min:0',
-        'statut' => 'required|string|in:BROUILLON,VALIDE,ANNULE',
         'date_declaration' => 'required|date',
     ];
 
     #[On('openCreateDeclarationTva')]
     public function openCreate(): void
     {
+        abort_unless(auth()->user()?->can('compabilite.tva.declarer') && auth()->user()->entite_id, 403);
+
         $this->resetForm();
         $this->showModal = true;
     }
@@ -43,7 +44,14 @@ class DeclarationTvaForm extends Component
     #[On('openEditDeclarationTva')]
     public function openEdit($id): void
     {
-        $declaration = DeclarationTva::findOrFail($id);
+        $user = auth()->user();
+        abort_unless($user?->can('compabilite.tva.declarer') && $user->entite_id, 403);
+
+        $declaration = DeclarationTva::where('entite_id', $user->entite_id)->findOrFail($id);
+        if ($declaration->statut !== 'BROUILLON') {
+            $this->dispatch('notify', type: 'error', message: 'Seule une déclaration brouillon peut être modifiée.');
+            return;
+        }
         $this->declaration_id = $declaration->id;
         $this->periode = $declaration->periode;
         $this->montant_collectee = (string) $declaration->montant_collectee;
@@ -73,6 +81,8 @@ class DeclarationTvaForm extends Component
      */
     public function calculerDepuisEcritures(): void
     {
+        abort_unless(auth()->user()?->can('compabilite.tva.declarer') && auth()->user()->entite_id, 403);
+
         $from = $this->periode ? $this->periode . '-01' : null;
         $to = $this->periode ? date('Y-m-t', strtotime($this->periode . '-01')) : null;
 
@@ -87,20 +97,29 @@ class DeclarationTvaForm extends Component
 
     public function save(): void
     {
+        $user = auth()->user();
+        abort_unless($user?->can('compabilite.tva.declarer') && $user->entite_id, 403);
+
         $this->validate();
+
+        $montantDu = max(0, (float) $this->montant_collectee - (float) $this->montant_deductible);
 
         $data = [
             'periode' => $this->periode,
             'montant_collectee' => $this->montant_collectee,
             'montant_deductible' => $this->montant_deductible,
-            'montant_du' => $this->montant_du,
-            'statut' => $this->statut,
+            'montant_du' => $montantDu,
+            'statut' => 'BROUILLON',
             'date_declaration' => $this->date_declaration,
-            'entite_id' => auth()->user()?->entite_id ?? 1,
+            'entite_id' => $user->entite_id,
         ];
 
         if ($this->declaration_id) {
-            $declaration = DeclarationTva::findOrFail($this->declaration_id);
+            $declaration = DeclarationTva::where('entite_id', $user->entite_id)->findOrFail($this->declaration_id);
+            if ($declaration->statut !== 'BROUILLON') {
+                $this->dispatch('notify', type: 'error', message: 'Seule une déclaration brouillon peut être modifiée.');
+                return;
+            }
             $declaration->update($data);
             $message = 'Déclaration TVA mise à jour avec succès.';
         } else {

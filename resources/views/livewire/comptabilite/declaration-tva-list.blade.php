@@ -4,10 +4,12 @@
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Déclarations TVA</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400">Gestion des déclarations de TVA</p>
         </div>
+        @if ($this->canDeclarer())
         <button wire:click="$dispatch('openCreateDeclarationTva')" class="inline-flex items-center px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors">
             <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
             Nouvelle Déclaration
         </button>
+        @endif
     </div>
 
     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
@@ -65,14 +67,18 @@
                             <td class="px-4 py-3 text-gray-500 dark:text-gray-400">{{ $declaration->date_declaration?->format('d/m/Y') ?? '—' }}</td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex items-center justify-end space-x-2">
+                                    @if ($declaration->statut === 'BROUILLON' && $this->canDeclarer())
                                     <button wire:click="$dispatch('openEditDeclarationTva', { id: {{ $declaration->id }} })" class="inline-flex items-center px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium rounded-lg transition-colors dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50">
                                         <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                         Éditer
                                     </button>
-                                    <button wire:click="delete({{ $declaration->id }})" wire:confirm="Êtes-vous sûr de vouloir supprimer cette déclaration ?" class="inline-flex items-center px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-medium rounded-lg transition-colors dark:bg-red-900/30 dark:text-red-300 dark:hover:bg-red-900/50">
+                                    @endif
+                                    @if ($declaration->statut !== 'ANNULE' && $this->canDeclarer())
+                                    <button wire:click="cancel({{ $declaration->id }})" wire:confirm="Annuler cette déclaration ? Son historique sera conservé." class="inline-flex items-center px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-medium rounded-lg transition-colors dark:bg-amber-900/30 dark:text-amber-300 dark:hover:bg-amber-900/50">
                                         <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                        Supprimer
+                                        Annuler
                                     </button>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

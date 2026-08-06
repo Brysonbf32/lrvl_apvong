@@ -13,8 +13,8 @@ return new class extends Migration
             $table->charset('utf8mb4');
 
             $table->id();
-            $table->foreignId('exercice_id')->constrained('exercices_comptables')->cascadeOnDelete();
-            $table->foreignId('compte_id')->constrained('plan_comptable')->cascadeOnDelete();
+            $table->foreignId('exercice_id')->constrained('exercices_comptables')->restrictOnDelete();
+            $table->foreignId('compte_id')->constrained('plan_comptable')->restrictOnDelete();
             $table->unsignedBigInteger('departement_id')->nullable();
             $table->string('periode', 20)->nullable();
             $table->decimal('montant_prevu', 18, 2);

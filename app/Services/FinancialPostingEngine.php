@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Domain\Comptabilite\Models\Budget;
 use App\Domain\Comptabilite\Models\EcritureComptable;
 use App\Domain\Comptabilite\Models\LigneEcriture;
+use App\Domain\Comptabilite\Models\PlanComptable;
 use App\Domain\Core\Models\FiscalPeriod;
 use App\Domain\Core\Models\FiscalYear;
 use App\Domain\Core\Models\FinancialPosting;
@@ -36,6 +37,7 @@ class FinancialPostingEngine
     {
         return DB::transaction(function () use ($data) {
             $this->validatePeriodeComptable($data['date_operation'] ?? now()->toDateString());
+            $entiteId = $this->resolveEntiteId($data);
 
             $rule = isset($data['posting_rule_code'])
                 ? PostingRule::where('code', $data['posting_rule_code'])->where('is_active', true)->first()
@@ -81,15 +83,18 @@ class FinancialPostingEngine
 
             foreach ($lines as $i => $line) {
                 $code = $line['account_code'] ?? null;
-                if ($code && !isset($line['account_id'])) {
-                    $account = Account::where('code', $code)->first();
-                    $line['account_id'] = $account?->id;
-                }
-                if (empty($line['account_id'])) {
+                $compte = $this->resolveCompteComptable($code, $entiteId);
+
+                if (!$compte) {
                     throw new \RuntimeException(
-                        "Compte du grand livre introuvable pour le code '" . ($code ?? '?') . "' (règle " . ($rule?->code ?? 'libre') . ")."
+                        "Compte du plan comptable officiel introuvable ou inactif pour le code '" . ($code ?? '?') . "' (règle " . ($rule?->code ?? 'libre') . ")."
                     );
                 }
+
+                $line['plan_comptable_id'] = $compte->id;
+                // Le compte legacy reste un miroir facultatif pour les écrans
+                // historiques. Les écritures officielles reposent sur le plan.
+                $line['account_id'] = Account::where('code', $compte->code)->value('id');
                 $line['financial_posting_id'] = $posting->id;
                 $line['ordre'] = $i + 1;
                 $totalDebit += (float) ($line['debit'] ?? 0);
@@ -128,12 +133,18 @@ class FinancialPostingEngine
             $entryNumber = $this->accounting->createEntry([
                 'journal_code' => $data['journal_code'] ?? $rule?->journal_code ?? 'TRES',
                 'date' => $data['date_operation'] ?? now()->toDateString(),
+                'date_comptable' => $data['date_operation'] ?? now()->toDateString(),
                 'libelle' => $data['description'] ?? 'Opération financière',
                 'reference_piece' => $postingNumber,
                 'statut' => 'COMPTABILISE',
-                'cree_par' => $data['user_id'] ?? auth()->id(),
+                'user_id' => $data['user_id'] ?? auth()->id(),
+                'entite_id' => $entiteId,
+                'module_source' => $data['module_source'] ?? $data['module'] ?? null,
+                'source_type' => $data['source_type'] ?? null,
+                'source_id' => $data['source_id'] ?? null,
+                'devise' => $data['devise'] ?? 'USD',
                 'lignes' => collect($lines)->map(fn($l) => [
-                    'compte_id' => $this->resolveCompteComptableId($l['account_code'] ?? null),
+                    'compte_id' => $this->resolveCompteComptable($l['account_code'] ?? null, $entiteId)?->id,
                     'libelle' => $l['libelle'] ?? $data['description'] ?? '',
                     'debit' => $l['debit'] ?? 0,
                     'credit' => $l['credit'] ?? 0,
@@ -320,45 +331,29 @@ class FinancialPostingEngine
         return app(ReferenceGeneratorService::class)->next('posting', $scope);
     }
 
-    private function resolveCompteComptableId(?string $accountCode): ?int
+    private function resolveCompteComptable(?string $accountCode, int $entiteId): ?PlanComptable
     {
         if (!$accountCode) return null;
 
-        $pc = \App\Domain\Comptabilite\Models\PlanComptable::where('code', $accountCode)->first();
-        if ($pc) return $pc->id;
-
-        return $this->ensureCompteComptable($accountCode);
+        return PlanComptable::where('entite_id', $entiteId)
+            ->where('code', $accountCode)
+            ->where('is_active', true)
+            ->first();
     }
 
-    private function ensureCompteComptable(string $accountCode): ?int
+    private function resolveEntiteId(array $data): int
     {
-        $account = Account::where('code', $accountCode)->first();
-        if (!$account) return null;
+        if (isset($data['entite_id'])) {
+            return (int) $data['entite_id'];
+        }
 
-        $entite = \App\Domain\Core\Models\Entite::first();
-        if (!$entite) return null;
+        $user = isset($data['user_id']) ? User::find($data['user_id']) : auth()->user();
 
-        $classe = substr($accountCode, 0, 1);
-        $type = match ($classe) {
-            '1' => 'PASSIF',
-            '2', '3' => 'ACTIF',
-            '4' => 'TIERS',
-            '5' => 'TRESORERIE',
-            '6' => 'CHARGE',
-            '7' => 'PRODUIT',
-            default => 'PASSIF',
-        };
+        if ($user?->entite_id) {
+            return (int) $user->entite_id;
+        }
 
-        $pc = \App\Domain\Comptabilite\Models\PlanComptable::create([
-            'entite_id' => $entite->id,
-            'code' => $accountCode,
-            'libelle' => $account->label,
-            'classe' => $classe,
-            'type_compte' => $type,
-            'is_active' => true,
-        ]);
-
-        return $pc->id;
+        return (int) \App\Domain\Core\Models\Entite::query()->value('id');
     }
 
     private function dispatchPostingEvent(FinancialPosting $posting, FinancialPostingResult $result, array $data): void

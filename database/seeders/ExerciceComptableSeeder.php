@@ -26,7 +26,7 @@ class ExerciceComptableSeeder extends Seeder
         
         foreach ($entites as $entite) {
             for ($year = $currentYear - 2; $year <= $currentYear + 1; $year++) {
-                $statut = $year < $currentYear ? 'CLOTURE' : ($year === $currentYear ? 'EN_COURS' : 'OUVERT');
+                $statut = $year < $currentYear ? 'CLOTURE' : 'OUVERT';
                 
                 ExerciceComptable::create([
                     'entite_id' => $entite->id,

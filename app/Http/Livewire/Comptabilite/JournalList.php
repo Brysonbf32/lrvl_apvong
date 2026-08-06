@@ -37,17 +37,19 @@ class JournalList extends Component
     {
     }
 
-    public function delete($id): void
+    public function archive(int $id): void
     {
-        $journal = Journal::findOrFail($id);
-        $journal->delete();
+        abort_unless(auth()->user()?->can('compabilite.journal.modifier'), 403);
 
-        $this->dispatch('notify', type: 'success', message: 'Journal supprimé avec succès.');
+        $journal = $this->query()->findOrFail($id);
+        $journal->update(['statut' => 'archive']);
+
+        $this->dispatch('notify', type: 'success', message: 'Journal archivé avec succès. Les écritures historiques sont conservées.');
     }
 
     public function render()
     {
-        $query = Journal::query();
+        $query = $this->query();
 
         if ($this->search) {
             $query->where(function ($q) {
@@ -64,5 +66,14 @@ class JournalList extends Component
 
         return view('livewire.comptabilite.journal-list', compact('journaux'))
             ->layout('layouts.erp');
+    }
+
+    private function query(): \Illuminate\Database\Eloquent\Builder
+    {
+        $user = auth()->user();
+
+        abort_unless($user?->can('compabilite.journal.lister') && $user->entite_id, 403);
+
+        return Journal::query()->where('entite_id', $user->entite_id);
     }
 }

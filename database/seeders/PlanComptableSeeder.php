@@ -117,10 +117,12 @@ class PlanComptableSeeder extends Seeder
             ['code' => '6451', 'libelle' => 'Cotisations sociales (part patronale)', 'classe' => '6', 'type_compte' => 'CHARGE', 'is_active' => true, 'parent' => '645'],
             ['code' => '646', 'libelle' => 'Autres charges sociales', 'classe' => '6', 'type_compte' => 'CHARGE', 'is_active' => true, 'parent' => '64'],
             ['code' => '65', 'libelle' => 'Frais financiers', 'classe' => '6', 'type_compte' => 'CHARGE', 'is_active' => true, 'parent' => '6'],
+            ['code' => '654', 'libelle' => 'Valeur comptable des cessions d\'immobilisations', 'classe' => '6', 'type_compte' => 'CHARGE', 'is_active' => true, 'parent' => '65'],
             ['code' => '66', 'libelle' => 'Dotations aux amortissements', 'classe' => '6', 'type_compte' => 'CHARGE', 'is_active' => true, 'parent' => '6'],
             ['code' => '661', 'libelle' => 'Dotations aux amortissements', 'classe' => '6', 'type_compte' => 'CHARGE', 'is_active' => true, 'parent' => '66'],
             ['code' => '67', 'libelle' => 'Dotations aux provisions et dépréciations', 'classe' => '6', 'type_compte' => 'CHARGE', 'is_active' => true, 'parent' => '6'],
             ['code' => '68', 'libelle' => 'Charges exceptionnelles', 'classe' => '6', 'type_compte' => 'CHARGE', 'is_active' => true, 'parent' => '6'],
+            ['code' => '658', 'libelle' => 'Charges diverses de gestion', 'classe' => '6', 'type_compte' => 'CHARGE', 'is_active' => true, 'parent' => '6'],
 
             // ============ CLASSE 7 - PRODUITS ============
             ['code' => '7', 'libelle' => 'Classe 7 - Comptes de Produits', 'classe' => '7', 'type_compte' => 'PRODUIT', 'is_active' => true],
@@ -133,6 +135,8 @@ class PlanComptableSeeder extends Seeder
             ['code' => '72', 'libelle' => 'Production stockée', 'classe' => '7', 'type_compte' => 'PRODUIT', 'is_active' => true, 'parent' => '7'],
             ['code' => '73', 'libelle' => 'Produits financiers', 'classe' => '7', 'type_compte' => 'PRODUIT', 'is_active' => true, 'parent' => '7'],
             ['code' => '75', 'libelle' => 'Produits exceptionnels', 'classe' => '7', 'type_compte' => 'PRODUIT', 'is_active' => true, 'parent' => '7'],
+            ['code' => '754', 'libelle' => 'Produits des cessions d\'immobilisations', 'classe' => '7', 'type_compte' => 'PRODUIT', 'is_active' => true, 'parent' => '75'],
+            ['code' => '758', 'libelle' => 'Produits divers de gestion', 'classe' => '7', 'type_compte' => 'PRODUIT', 'is_active' => true, 'parent' => '75'],
             ['code' => '77', 'libelle' => 'Transferts de charges', 'classe' => '7', 'type_compte' => 'PRODUIT', 'is_active' => true, 'parent' => '7'],
 
             // ============ CLASSE 8 - RÉSULTATS ============

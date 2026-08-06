@@ -37,17 +37,24 @@ class DeclarationTvaList extends Component
     {
     }
 
-    public function delete($id): void
+    public function cancel(int $id): void
     {
-        $declaration = DeclarationTva::findOrFail($id);
-        $declaration->delete();
+        abort_unless(auth()->user()?->can('compabilite.tva.declarer'), 403);
 
-        $this->dispatch('notify', type: 'success', message: 'Déclaration TVA supprimée avec succès.');
+        $declaration = $this->query()->findOrFail($id);
+        if ($declaration->statut === 'ANNULE') {
+            $this->dispatch('notify', type: 'error', message: 'Cette déclaration est déjà annulée.');
+            return;
+        }
+
+        $declaration->update(['statut' => 'ANNULE']);
+
+        $this->dispatch('notify', type: 'success', message: 'Déclaration TVA annulée. Son historique est conservé.');
     }
 
     public function render()
     {
-        $query = DeclarationTva::query();
+        $query = $this->query();
 
         if ($this->search) {
             $query->where(function ($q) {
@@ -63,5 +70,19 @@ class DeclarationTvaList extends Component
 
         return view('livewire.comptabilite.declaration-tva-list', compact('declarations'))
             ->layout('layouts.erp');
+    }
+
+    public function canDeclarer(): bool
+    {
+        return auth()->user()?->can('compabilite.tva.declarer') ?? false;
+    }
+
+    private function query(): \Illuminate\Database\Eloquent\Builder
+    {
+        $user = auth()->user();
+
+        abort_unless($user?->can('compabilite.tva.lister') && $user->entite_id, 403);
+
+        return DeclarationTva::query()->where('entite_id', $user->entite_id);
     }
 }

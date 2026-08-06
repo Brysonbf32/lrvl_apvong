@@ -30,9 +30,8 @@ class JournalSeeder extends Seeder
 
         foreach ($journaux as $journal) {
             Journal::updateOrCreate(
-                ['code' => $journal['code']],
+                ['entite_id' => $entiteId, 'code' => $journal['code']],
                 [
-                    'entite_id' => $entiteId,
                     'libelle' => $journal['libelle'],
                     'type_journal' => $journal['type_journal'],
                     'statut' => 'actif',

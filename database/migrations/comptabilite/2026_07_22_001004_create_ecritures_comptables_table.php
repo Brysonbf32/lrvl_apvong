@@ -14,8 +14,8 @@ return new class extends Migration
 
             $table->id();
             $table->string('numero_ecriture', 30)->unique();
-            $table->foreignId('journal_id')->constrained('journaux')->cascadeOnDelete();
-            $table->foreignId('exercice_id')->constrained('exercices_comptables')->cascadeOnDelete();
+            $table->foreignId('journal_id')->constrained('journaux')->restrictOnDelete();
+            $table->foreignId('exercice_id')->constrained('exercices_comptables')->restrictOnDelete();
             $table->date('date_ecriture');
             $table->string('libelle', 255)->nullable();
             $table->string('reference_piece', 100)->nullable();

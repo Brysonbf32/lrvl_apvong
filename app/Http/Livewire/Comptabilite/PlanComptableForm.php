@@ -36,6 +36,8 @@ class PlanComptableForm extends Component
     #[On('openCreateCompte')]
     public function openCreate(): void
     {
+        abort_unless(auth()->user()?->can('compabilite.plan-comptable.creer') && auth()->user()->entite_id, 403);
+
         $this->resetForm();
         $this->showModal = true;
     }
@@ -57,7 +59,9 @@ class PlanComptableForm extends Component
     #[On('openEditCompte')]
     public function openEdit($id): void
     {
-        $compte = PlanComptable::findOrFail($id);
+        abort_unless(auth()->user()?->can('compabilite.plan-comptable.modifier') && auth()->user()->entite_id, 403);
+
+        $compte = PlanComptable::where('entite_id', auth()->user()->entite_id)->findOrFail($id);
         $this->compte_id = $compte->id;
         $this->code = $compte->code;
         $this->libelle = $compte->libelle;
@@ -83,7 +87,15 @@ class PlanComptableForm extends Component
 
     public function save(): void
     {
+        $user = auth()->user();
+        abort_unless($user?->can($this->compte_id ? 'compabilite.plan-comptable.modifier' : 'compabilite.plan-comptable.creer') && $user->entite_id, 403);
+
         $this->validate();
+
+        if ($this->compte_parent_id && !PlanComptable::where('entite_id', $user->entite_id)->whereKey($this->compte_parent_id)->exists()) {
+            $this->addError('compte_parent_id', 'Le compte parent doit appartenir à votre entité.');
+            return;
+        }
 
         $data = [
             'code' => $this->code,
@@ -92,11 +104,11 @@ class PlanComptableForm extends Component
             'type_compte' => $this->type_compte,
             'compte_parent_id' => $this->compte_parent_id ?: null,
             'is_active' => $this->is_active,
-            'entite_id' => auth()->user()?->entite_id ?? 1,
+            'entite_id' => $user->entite_id,
         ];
 
         if ($this->compte_id) {
-            $compte = PlanComptable::findOrFail($this->compte_id);
+            $compte = PlanComptable::where('entite_id', $user->entite_id)->findOrFail($this->compte_id);
             $compte->update($data);
             $message = 'Compte mis à jour avec succès.';
         } else {
@@ -115,10 +127,11 @@ class PlanComptableForm extends Component
     public function render()
     {
         return view('livewire.comptabilite.plan-comptable-form', [
-            'comptesParents' => PlanComptable::where(function ($q) {
-                $q->whereNull('compte_parent_id')
-                  ->orWhere('id', $this->compte_parent_id);
-            })->orderBy('code')->get(),
+            'comptesParents' => PlanComptable::where('entite_id', auth()->user()?->entite_id)
+                ->where(function ($q) {
+                    $q->whereNull('compte_parent_id')
+                      ->orWhere('id', $this->compte_parent_id);
+                })->orderBy('code')->get(),
         ]);
     }
 }

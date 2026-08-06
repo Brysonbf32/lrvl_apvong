@@ -22,7 +22,13 @@ class BudgetList extends Component
     #[Computed]
     public function exercices()
     {
-        return ExerciceComptable::orderBy('annee', 'desc')->get();
+        $user = auth()->user();
+
+        abort_unless($user?->can('compabilite.budget.lister') && $user->entite_id, 403);
+
+        return ExerciceComptable::where('entite_id', $user->entite_id)
+            ->orderBy('annee', 'desc')
+            ->get();
     }
 
     public function updatingSearch(): void
@@ -45,17 +51,9 @@ class BudgetList extends Component
     {
     }
 
-    public function delete($id): void
-    {
-        $budget = Budget::findOrFail($id);
-        $budget->delete();
-
-        $this->dispatch('notify', type: 'success', message: 'Budget supprimé avec succès.');
-    }
-
     public function render()
     {
-        $query = Budget::with(['compte', 'exercice']);
+        $query = $this->query();
 
         if ($this->search) {
             $query->where(function ($q) {
@@ -90,5 +88,26 @@ class BudgetList extends Component
 
         return view('livewire.comptabilite.budget-list', compact('budgets'))
             ->layout('layouts.erp');
+    }
+
+    public function canCreer(): bool
+    {
+        return auth()->user()?->can('compabilite.budget.creer') ?? false;
+    }
+
+    public function canModifier(): bool
+    {
+        return auth()->user()?->can('compabilite.budget.modifier') ?? false;
+    }
+
+    private function query(): \Illuminate\Database\Eloquent\Builder
+    {
+        $user = auth()->user();
+
+        abort_unless($user?->can('compabilite.budget.lister') && $user->entite_id, 403);
+
+        return Budget::with(['compte', 'exercice'])
+            ->whereHas('exercice', fn ($exercice) => $exercice->where('entite_id', $user->entite_id))
+            ->whereHas('compte', fn ($compte) => $compte->where('entite_id', $user->entite_id));
     }
 }

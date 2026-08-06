@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('ecritures_comptables', function (Blueprint $table) {
+            $table->dropUnique('ecritures_comptables_numero_ecriture_unique');
+            $table->unique(
+                ['exercice_id', 'journal_id', 'numero_ecriture'],
+                'ecr_numero_par_journal_unique'
+            );
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('ecritures_comptables', function (Blueprint $table) {
+            $table->dropUnique('ecr_numero_par_journal_unique');
+            $table->unique('numero_ecriture');
+        });
+    }
+};

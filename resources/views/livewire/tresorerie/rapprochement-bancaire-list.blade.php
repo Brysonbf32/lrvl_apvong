@@ -32,10 +32,11 @@
             <table class="w-full text-sm">
                 <thead>
                     <tr class="bg-gray-50 dark:bg-gray-700/50">
-                        <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Banque</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Compte bancaire</th>
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Période</th>
                         <th class="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">Solde bancaire</th>
                         <th class="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">Solde comptable</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">Écart</th>
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Statut</th>
                         <th class="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">Effectué par</th>
                         <th class="px-4 py-3 text-right font-semibold text-gray-600 dark:text-gray-300">Actions</th>
@@ -44,10 +45,32 @@
                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                     @forelse($rapprochements as $rapprochement)
                         <tr wire:key="rapprochement-{{ $rapprochement->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
-                            <td class="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">{{ $rapprochement->banque?->nom_banque }}</td>
+                            @php
+                                $ecart = (float) $rapprochement->solde_bancaire - (float) $rapprochement->solde_comptable;
+                            @endphp
+                            <td class="px-4 py-3">
+                                <div class="flex items-center gap-3 min-w-[15rem]">
+                                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-300">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10l9-6 9 6M4 10v9a1 1 0 001 1h14a1 1 0 001-1v-9M8 14h8M8 17h5"/></svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="truncate font-semibold text-gray-900 dark:text-gray-100">{{ $rapprochement->banque?->nom_banque ?? 'Compte non renseigné' }}</p>
+                                        <p class="mt-0.5 font-mono text-xs text-gray-500 dark:text-gray-400">{{ $rapprochement->banque?->numero_compte ?? 'Numéro indisponible' }}</p>
+                                    </div>
+                                </div>
+                            </td>
                             <td class="px-4 py-3 text-gray-500 dark:text-gray-400">{{ $rapprochement->periode }}</td>
                             <td class="px-4 py-3 text-right font-mono text-gray-900 dark:text-gray-100">{{ number_format($rapprochement->solde_bancaire, 2) }}</td>
                             <td class="px-4 py-3 text-right font-mono text-gray-900 dark:text-gray-100">{{ number_format($rapprochement->solde_comptable, 2) }}</td>
+                            <td class="px-4 py-3 text-right">
+                                <span @class([
+                                    'inline-flex rounded-md px-2 py-1 font-mono text-xs font-semibold',
+                                    'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' => abs($ecart) < 0.01,
+                                    'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' => abs($ecart) >= 0.01,
+                                ])>
+                                    {{ $ecart > 0 ? '+' : '' }}{{ number_format($ecart, 2) }}
+                                </span>
+                            </td>
                             <td class="px-4 py-3">
                                 @php
                                     $statutBadge = match($rapprochement->statut) {
@@ -76,7 +99,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-4 py-12 text-center">
+                            <td colspan="8" class="px-4 py-12 text-center">
                                 <svg class="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                                 <p class="text-gray-500 dark:text-gray-400 font-medium">Aucun rapprochement trouvé</p>
                                 <p class="text-gray-400 dark:text-gray-500 text-sm mt-1">Modifiez vos filtres ou créez un nouveau rapprochement.</p>
