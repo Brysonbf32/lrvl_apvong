@@ -215,15 +215,23 @@ class FinancialAccountForm extends Component
             $data['swift'] = $this->swift ?: null;
         }
 
-        DB::transaction(function () use ($data, $entiteId) {
+        $message = '';
+
+        DB::transaction(function () use ($data, $entiteId, &$message) {
             if ($this->account_id) {
                 $account = FinancialAccount::findOrFail($this->account_id);
                 $account->update($data);
 
                 if ($account->source_table === 'caisses' && $account->source_id) {
-                    Caisse::where('id', $account->source_id)->update($data);
+                    $legacy = Caisse::find($account->source_id);
+                    if ($legacy) {
+                        $legacy->update($data);
+                    }
                 } elseif ($account->source_table === 'banques' && $account->source_id) {
-                    Banque::where('id', $account->source_id)->update($data);
+                    $legacy = Banque::find($account->source_id);
+                    if ($legacy) {
+                        $legacy->update($data);
+                    }
                 }
 
                 $message = 'Compte financier mis à jour avec succès.';

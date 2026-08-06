@@ -116,7 +116,7 @@ class Banque extends Model
         static::creating(function (self $banque) {
             if (!$banque->code) {
                 $last = self::max('id') ?? 0;
-                $banque->code = 'BQ-' . str_pad($last + 1, 4, '0', STR_PAD_LEFT);
+                $banque->code = 'BQ-' . str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
             }
             if (!$banque->date_ouverture) {
                 $banque->date_ouverture = now();

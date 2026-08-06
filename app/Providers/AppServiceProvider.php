@@ -141,5 +141,9 @@ class AppServiceProvider extends ServiceProvider
         Livewire::component('tresorerie.activite-agr-list', \App\Http\Livewire\Tresorerie\ActiviteAgrList::class);
         Livewire::component('tresorerie.activite-agr-form', \App\Http\Livewire\Tresorerie\ActiviteAgrForm::class);
         Livewire::component('tresorerie.transaction-agr-form', \App\Http\Livewire\Tresorerie\TransactionAgrForm::class);
+        Livewire::component('tresorerie.comptes-financiers', \App\Http\Livewire\Tresorerie\ComptesFinanciers::class);
+        Livewire::component('tresorerie.compte-financier-list', \App\Http\Livewire\Tresorerie\CompteFinancierList::class);
+        Livewire::component('tresorerie.compte-financier-detail', \App\Http\Livewire\Tresorerie\CompteFinancierDetail::class);
+        Livewire::component('tresorerie.financial-account-form', \App\Http\Livewire\Tresorerie\FinancialAccountForm::class);
     }
 }

@@ -133,7 +133,7 @@ class Caisse extends Model
         static::creating(function (self $caisse) {
             if (!$caisse->code) {
                 $last = self::max('id') ?? 0;
-                $caisse->code = 'CAISSE-' . str_pad($last + 1, 4, '0', STR_PAD_LEFT);
+                $caisse->code = 'CAISSE-' . str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
             }
             if (!$caisse->date_ouverture) {
                 $caisse->date_ouverture = now();
