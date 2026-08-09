@@ -12,7 +12,10 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolePermissionSeeder::class);
 
-        $defaultEntiteId = Entite::where('code', 'DEFAULT')->value('id');
+        $defaultEntiteId = Entite::firstOrCreate(
+            ['code' => 'DEFAULT'],
+            ['nom' => 'Entité par défaut', 'pays' => 'RDC', 'is_active' => true]
+        )->id;
 
         if (!$defaultEntiteId) {
             throw new \RuntimeException('L\'entité DEFAULT est requise avant la création des utilisateurs.');
@@ -86,5 +89,7 @@ class DatabaseSeeder extends Seeder
         $this->call(TreasuryDemoSeeder::class);
         $this->call(TauxTvaSeeder::class);
         $this->call(TypeCongeSeeder::class);
+        $this->call(ImmobilisationReferenceSeeder::class);
+        $this->call(AddImmobilisationPermissionsSeeder::class);
     }
 }

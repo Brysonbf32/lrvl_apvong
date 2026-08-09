@@ -19,10 +19,12 @@ use App\Http\Livewire\Audit\MissionAuditForm;
 use App\Http\Livewire\Audit\MissionAuditList;
 use App\Http\Livewire\Audit\RecommandationForm;
 use App\Http\Livewire\Audit\RecommandationList;
+use App\Http\Livewire\Audit\AuditDashboard;
 use App\Http\Livewire\Comptabilite\BalanceAuxiliaireList;
 use App\Http\Livewire\Comptabilite\BalanceList;
 use App\Http\Livewire\Comptabilite\BudgetForm;
 use App\Http\Livewire\Comptabilite\BudgetList;
+use App\Http\Livewire\Comptabilite\ComptabiliteDashboard;
 use App\Http\Livewire\Comptabilite\DeclarationTvaForm;
 use App\Http\Livewire\Comptabilite\DeclarationTvaList;
 use App\Http\Livewire\Comptabilite\EcritureComptableForm;
@@ -84,6 +86,7 @@ use App\Http\Livewire\RH\PresenceForm;
 use App\Http\Livewire\RH\PresenceList;
 use App\Http\Livewire\RH\RhDocumentList;
 use App\Http\Livewire\RH\RhRapportList;
+use App\Http\Livewire\RH\RhDashboard;
 use App\Http\Livewire\Tresorerie\ActiviteAgrForm;
 use App\Http\Livewire\Tresorerie\ActiviteAgrList;
 use App\Http\Livewire\Tresorerie\BailleurForm;
@@ -106,6 +109,7 @@ use App\Http\Livewire\Tresorerie\MouvementTresorerieForm;
 use App\Http\Livewire\Tresorerie\MouvementTresorerieList;
 use App\Http\Livewire\Tresorerie\TrancheFinancementForm;
 use App\Http\Livewire\Tresorerie\TransactionAgrForm;
+use App\Http\Livewire\Tresorerie\TresorerieDashboard;
 use App\Http\Livewire\Tresorerie\TransfertForm;
 use App\Http\Livewire\Tresorerie\TransfertList;
 use App\Listeners\HandleAGRSaleCompleted;
@@ -200,9 +204,11 @@ class AppServiceProvider extends ServiceProvider
         Livewire::component('comptabilite.balance-list', BalanceList::class);
         Livewire::component('comptabilite.grand-livre-list', GrandLivreList::class);
         Livewire::component('comptabilite.balance-auxiliaire-list', BalanceAuxiliaireList::class);
+        Livewire::component('comptabilite.comptabilite-dashboard', ComptabiliteDashboard::class);
         Livewire::component('rh.employe-list', EmployeList::class);
         Livewire::component('rh.employe-form', EmployeForm::class);
         Livewire::component('rh.employe-detail', EmployeDetail::class);
+        Livewire::component('rh.rh-dashboard', RhDashboard::class);
 
         Livewire::component('audit.mission-audit-list', MissionAuditList::class);
         Livewire::component('audit.mission-audit-form', MissionAuditForm::class);
@@ -212,6 +218,7 @@ class AppServiceProvider extends ServiceProvider
         Livewire::component('audit.anomalie-form', AnomalieForm::class);
         Livewire::component('audit.recommandation-list', RecommandationList::class);
         Livewire::component('audit.recommandation-form', RecommandationForm::class);
+        Livewire::component('audit.audit-dashboard', AuditDashboard::class);
         Livewire::component('rh.departement-list', DepartementList::class);
         Livewire::component('rh.departement-form', DepartementForm::class);
         Livewire::component('rh.poste-list', PosteList::class);
@@ -264,6 +271,7 @@ class AppServiceProvider extends ServiceProvider
         Livewire::component('rapports.export-excel', ExportExcel::class);
 
         // Trésorerie
+        Livewire::component('tresorerie.tresorerie-dashboard', TresorerieDashboard::class);
         Livewire::component('tresorerie.caisse-list', CaisseList::class);
         Livewire::component('tresorerie.caisse-form', CaisseForm::class);
         Livewire::component('tresorerie.banque-list', BanqueList::class);

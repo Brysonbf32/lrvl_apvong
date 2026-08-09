@@ -5,7 +5,7 @@
             <p class="text-sm text-gray-500 dark:text-gray-400">{{ now()->locale('fr')->isoFormat('dddd D MMMM YYYY') }}</p>
         </div>
         <div class="flex space-x-2">
-            <button class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition">Nouvelle Écriture</button>
+            <a href="{{ route('comptabilite.ecritures') }}" wire:navigate class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition">Nouvelle Écriture</a>
         </div>
     </div>
 
@@ -76,6 +76,44 @@
             </div>
         </div>
 
+        <div>
+            <h3 class="text-base font-semibold text-gray-900 dark:text-white mb-4">Tableaux de bord par module</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                @foreach ($this->moduleSummaries as $module)
+                @php
+                    $iconClasses = match ($module['icon']) {
+                        'book-open' => 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400',
+                        'wallet' => 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400',
+                        'users' => 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400',
+                        'monitor' => 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400',
+                        'file-text' => 'bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400',
+                        default => 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400',
+                    };
+                    $iconPath = match ($module['icon']) {
+                        'book-open' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>',
+                        'wallet' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h2m-6 0a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4zM5 10V7a2 2 0 012-2h10a2 2 0 012 2v3"/>',
+                        'users' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>',
+                        'monitor' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h10a2 2 0 012 2v14a2 2 0 01-2 2z"/>',
+                        'file-text' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>',
+                        default => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>',
+                    };
+                @endphp
+                <a href="{{ route($module['route']) }}" wire:navigate class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5 hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-600 transition-all group">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400">{{ $module['label'] }}</p>
+                            <p class="text-xl font-bold text-gray-900 dark:text-white mt-1">{{ $module['value'] }} <span class="text-xs font-normal text-gray-400 dark:text-gray-500">{{ $module['value_label'] }}</span></p>
+                            <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">{{ $module['hint'] }}</p>
+                        </div>
+                        <span class="p-2 rounded-lg {{ $iconClasses }}">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">{!! $iconPath !!}</svg>
+                        </span>
+                    </div>
+                </a>
+                @endforeach
+            </div>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5">
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white mb-4">Recettes vs Dépenses</h3>
@@ -95,7 +133,7 @@
             <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-base font-semibold text-gray-900 dark:text-white">Transactions Récentes</h3>
-                    <a href="#" class="text-sm text-indigo-600 hover:text-indigo-800 dark:text-indigo-400">Voir tout</a>
+                    <a href="{{ route('tresorerie.mouvements') }}" wire:navigate class="text-sm text-indigo-600 hover:text-indigo-800 dark:text-indigo-400">Voir tout</a>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
@@ -114,16 +152,17 @@
                                 <td class="py-3">
                                     <span @class([
                                         'px-2 py-1 rounded-full text-xs font-medium',
-                                        'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' => ($tx['type_mouvement'] ?? '') === 'ENCAISSEMENT',
-                                        'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' => ($tx['type_mouvement'] ?? '') === 'DECAISSEMENT',
-                                    ])>{{ $tx['type_mouvement'] ?? '-' }}</span>
+                                        'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' => ($tx['type_mouvement'] ?? '') === 'ENCASHMENT',
+                                        'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' => ($tx['type_mouvement'] ?? '') === 'DISBURSEMENT',
+                                    ])>{{ match ($tx['type_mouvement'] ?? '') { 'ENCASHMENT' => 'Encaissement', 'DISBURSEMENT' => 'Décaissement', 'TRANSFER' => 'Transfert', default => $tx['type_mouvement'] ?? '-' } }}</span>
                                 </td>
                                 <td class="py-3 text-gray-900 dark:text-white font-medium">{{ usd((float)($tx['montant'] ?? 0)) }}</td>
                                 <td class="py-3">
                                     <span @class([
                                         'px-2 py-1 rounded-full text-xs font-medium',
                                         'bg-yellow-100 text-yellow-700' => ($tx['statut'] ?? '') === 'EN_ATTENTE',
-                                        'bg-green-100 text-green-700' => ($tx['statut'] ?? '') === 'VALIDE',
+                                        'bg-green-100 text-green-700' => ($tx['statut'] ?? '') === 'valide',
+                                        'bg-red-100 text-red-700' => in_array($tx['statut'] ?? '', ['rejete', 'ANNULE'], true),
                                     ])>{{ $tx['statut'] ?? 'EN_ATTENTE' }}</span>
                                 </td>
                             </tr>
@@ -205,6 +244,7 @@ function initDashboardCharts() {
 
     const recettes = @json($recettesParMois);
     const depenses = @json($depensesParMois);
+    const budgetRepartition = @json($budgetRepartition);
     const mois = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
     const moisActifs = mois.slice(0, Math.max(...[recettes, depenses].map(a => a.findLastIndex(v => v > 0) + 1), 1));
 
@@ -242,9 +282,9 @@ function initDashboardCharts() {
     window._dashboardCharts.push(new Chart(c2, {
         type: 'doughnut',
         data: {
-            labels: ['Personnel', 'Fonctionnement', 'Programmes', 'Investissements', 'Réserves'],
+            labels: budgetRepartition.map(b => b.label),
             datasets: [{
-                data: [35, 20, 30, 10, 5],
+                data: budgetRepartition.map(b => b.value),
                 backgroundColor: ['#6366f1', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6']
             }]
         },

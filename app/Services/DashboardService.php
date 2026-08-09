@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Domain\Comptabilite\Models\Budget;
-use App\Domain\Core\Models\FinancialPosting;
 use App\Domain\Core\Models\PostingLine;
 use App\Domain\RH\Models\Employe;
 use App\Domain\Tresorerie\Models\Financement;
+use App\Domain\Tresorerie\Models\MouvementTresorerie;
 use App\Models\Account;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -65,10 +65,11 @@ class DashboardService
     public function mouvementsRecents(int $limit = 5): array
     {
         return Cache::remember('dashboard.mouvements_recents.'.$limit, 30, function () use ($limit) {
-            return FinancialPosting::with(['creePar'])
-                ->latest()
+            return MouvementTresorerie::query()
+                ->latest('date_mouvement')
+                ->latest('id')
                 ->take($limit)
-                ->get()
+                ->get(['date_mouvement', 'type_mouvement', 'montant', 'statut'])
                 ->toArray();
         });
     }

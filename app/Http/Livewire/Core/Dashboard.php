@@ -2,8 +2,15 @@
 
 namespace App\Http\Livewire\Core;
 
+use App\Domain\Audit\Models\Anomalie;
+use App\Domain\Audit\Models\MissionAudit;
+use App\Domain\Comptabilite\Models\EcritureComptable;
+use App\Domain\Immobilisations\Models\Immobilisation;
+use App\Domain\Paie\Models\BulletinPaie;
+use App\Domain\RH\Models\Departement;
 use App\Domain\Tresorerie\Models\MouvementTresorerie;
 use App\Services\DashboardService;
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 class Dashboard extends Component
@@ -40,6 +47,8 @@ class Dashboard extends Component
 
     public array $recentTransactions = [];
 
+    public array $budgetRepartition = [];
+
     public array $recettesParMois = [];
 
     public array $depensesParMois = [];
@@ -74,6 +83,8 @@ class Dashboard extends Component
 
         $this->recentTransactions = $dashboard->mouvementsRecents(5);
 
+        $this->budgetRepartition = $dashboard->budgetRepartition();
+
         [$recettes, $depenses] = $this->montantsParMois();
         $this->recettesParMois = $recettes;
         $this->depensesParMois = $depenses;
@@ -99,14 +110,78 @@ class Dashboard extends Component
             if ($idx < 0 || $idx > 11) {
                 continue;
             }
-            if ($row->type_mouvement === 'encaissement') {
+            if ($row->type_mouvement === MouvementTresorerie::TYPE_ENCASHMENT) {
                 $recettes[$idx] = (float) $row->total;
-            } elseif ($row->type_mouvement === 'decaissement') {
+            } elseif ($row->type_mouvement === MouvementTresorerie::TYPE_DISBURSEMENT) {
                 $depenses[$idx] = (float) $row->total;
             }
         }
 
         return [$recettes, $depenses];
+    }
+
+    #[Computed(persist: false)]
+    public function moduleSummaries(): array
+    {
+        $periodeMois = now()->format('Y-m');
+        $masseMensuelle = (float) BulletinPaie::where('periode', $periodeMois)->sum('salaire_net');
+
+        return [
+            [
+                'route' => 'comptabilite.dashboard',
+                'label' => 'Comptabilité',
+                'icon' => 'book-open',
+                'color' => 'indigo',
+                'value' => (string) EcritureComptable::count(),
+                'value_label' => 'écritures',
+                'hint' => 'Écritures, budgets, états',
+            ],
+            [
+                'route' => 'tresorerie.dashboard',
+                'label' => 'Trésorerie',
+                'icon' => 'wallet',
+                'color' => 'emerald',
+                'value' => usd($this->soldeDisponible),
+                'value_label' => 'disponible',
+                'hint' => $this->projetsActifs.' financements actifs',
+            ],
+            [
+                'route' => 'rh.dashboard',
+                'label' => 'Ressources Humaines',
+                'icon' => 'users',
+                'color' => 'purple',
+                'value' => (string) $this->totalEmployes,
+                'value_label' => 'employés',
+                'hint' => Departement::where('statut', 'ACTIF')->count().' départements',
+            ],
+            [
+                'route' => 'immobilisations.dashboard',
+                'label' => 'Immobilisations',
+                'icon' => 'monitor',
+                'color' => 'blue',
+                'value' => (string) Immobilisation::count(),
+                'value_label' => 'matériels',
+                'hint' => usd((float) Immobilisation::sum('valeur_acquisition')).' en valeur brute',
+            ],
+            [
+                'route' => 'paie.dashboard',
+                'label' => 'Paie',
+                'icon' => 'file-text',
+                'color' => 'orange',
+                'value' => usd($masseMensuelle),
+                'value_label' => 'net du mois',
+                'hint' => BulletinPaie::where('periode', $periodeMois)->count().' bulletins',
+            ],
+            [
+                'route' => 'audit.dashboard',
+                'label' => 'Audit',
+                'icon' => 'search',
+                'color' => 'rose',
+                'value' => (string) MissionAudit::count(),
+                'value_label' => 'missions',
+                'hint' => Anomalie::whereIn('statut', ['OUVERTE', 'EN_COURS'])->count().' anomalies ouvertes',
+            ],
+        ];
     }
 
     public function render()

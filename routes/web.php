@@ -32,6 +32,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Comptabilité
     Route::prefix('comptabilite')->name('comptabilite.')->group(function () {
+        Route::view('dashboard', 'livewire.comptabilite.dashboard')->middleware('permission:compabilite.etat.resultat')->name('dashboard');
         Route::view('plan-comptable', 'livewire.comptabilite.plan-comptable')->middleware('permission:compabilite.plan-comptable.lister')->name('plan-comptable');
         Route::view('journaux', 'livewire.comptabilite.journaux')->middleware('permission:compabilite.journal.lister')->name('journaux');
         Route::view('ecritures', 'livewire.comptabilite.ecritures')->middleware('permission:compabilite.ecriture.lister')->name('ecritures');
@@ -50,6 +51,7 @@ Route::middleware(['auth'])->group(function () {
         Route::redirect('banques', '/tresorerie/comptes/liste/banques')->name('banques');
         Route::get('comptes', ComptesFinanciers::class)->name('comptes');
         Route::get('comptes/liste/{type?}', CompteFinancierList::class)->whereIn('type', ['caisses', 'banques'])->name('comptes.liste');
+        Route::view('dashboard', 'livewire.tresorerie.dashboard')->name('dashboard');
         // Relevé de compte + exports de la liste
         Route::get('comptes/releve/{compte}', [CompteFinancierExportController::class, 'releve'])->name('comptes.releve');
         Route::get('comptes/export/pdf', [CompteFinancierExportController::class, 'exportPdf'])->name('comptes.export-pdf');
@@ -91,6 +93,7 @@ Route::middleware(['auth'])->group(function () {
 
     // RH
     Route::prefix('rh')->name('rh.')->middleware('permission:rh.employe.lister')->group(function () {
+        Route::view('dashboard', 'livewire.rh.dashboard')->name('dashboard');
         Route::view('employes', 'livewire.rh.employes')->name('employes');
         Route::view('departements', 'livewire.rh.departements')->name('departements');
         Route::view('postes', 'livewire.rh.postes')->name('postes');
@@ -178,6 +181,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Audit
     Route::prefix('audit')->name('audit.')->middleware('permission:audit.mission.lister')->group(function () {
+        Route::view('dashboard', 'livewire.audit.dashboard')->name('dashboard');
         Route::view('missions', 'livewire.audit.missions')->name('missions');
         Route::view('controles', 'livewire.audit.controles')->name('controles');
         Route::view('anomalies', 'livewire.audit.anomalies')->name('anomalies');
