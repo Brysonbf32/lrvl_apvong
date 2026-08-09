@@ -3,32 +3,52 @@
 namespace App\Http\Livewire\Tresorerie;
 
 use App\Domain\Tresorerie\Enums\SourceModule;
-use App\Domain\Tresorerie\Models\MouvementTresorerie;
+use App\Domain\Tresorerie\Models\Bailleur;
+use App\Domain\Tresorerie\Models\Financement;
+use App\Domain\Tresorerie\Models\FinancialAccount;
+use App\Http\Livewire\Traits\HasBalance;
+use App\Http\Livewire\Traits\WithFinancialValidation;
+use App\Models\Account;
+use App\Services\ReferenceGeneratorService;
 use App\Services\TreasuryService;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Illuminate\Support\Facades\DB;
 
 class EncaissementForm extends Component
 {
-    use \App\Http\Livewire\Traits\HasBalance;
-    use \App\Http\Livewire\Traits\WithFinancialValidation;
+    use HasBalance;
+    use WithFinancialValidation;
 
     public ?int $mouvement_id = null;
+
     public ?int $financial_account_id = null;
+
     public string $date_mouvement = '';
+
     public string $montant = '';
+
     public string $tiers = '';
+
     public string $motif = '';
+
     public string $reference = '';
+
     public string $source_module = '';
+
     public string $reference_number = '';
+
     public ?int $project_id = null;
+
     public ?int $donor_id = null;
+
     public ?int $account_id = null;
+
     public string $payment_method = '';
+
     public string $remarks = '';
+
     public bool $showModal = false;
 
     protected $rules = [
@@ -50,7 +70,7 @@ class EncaissementForm extends Component
     #[Computed(persist: false)]
     public function prochaineReference(): string
     {
-        return app(\App\Services\ReferenceGeneratorService::class)->preview('posting', 'TRESORERIE');
+        return app(ReferenceGeneratorService::class)->preview('posting', 'TRESORERIE');
     }
 
     protected $validationAttributes = [
@@ -113,8 +133,8 @@ class EncaissementForm extends Component
         $this->demandeConfirmation(
             action: 'executerSave',
             title: 'Confirmer l\'encaissement',
-            message: "Encaissement de " . usd((float) $this->montant) . "\n" .
-                "Provenance : " . (SourceModule::tryFrom($this->source_module)?->label() ?? $this->source_module) .
+            message: 'Encaissement de '.usd((float) $this->montant)."\n".
+                'Provenance : '.(SourceModule::tryFrom($this->source_module)?->label() ?? $this->source_module).
                 "\n\nCette opération créera :\n- un mouvement de trésorerie (solde avant/après)\n- une écriture comptable\n- une mise à jour du Grand Livre",
             type: 'info',
         );
@@ -126,8 +146,8 @@ class EncaissementForm extends Component
         DB::transaction(function () use ($treasury) {
             // Référence de mouvement générée automatiquement (jamais saisie manuellement).
             $reference = $this->mouvement_id
-                ? ($this->reference ?: app(\App\Services\ReferenceGeneratorService::class)->preview('posting', 'TRESORERIE'))
-                : app(\App\Services\ReferenceGeneratorService::class)->next('posting', 'TRESORERIE');
+                ? ($this->reference ?: app(ReferenceGeneratorService::class)->preview('posting', 'TRESORERIE'))
+                : app(ReferenceGeneratorService::class)->next('posting', 'TRESORERIE');
 
             $treasury->creerEncaissement(
                 module: SourceModule::tryFrom($this->source_module) ?? SourceModule::DIVERS_ENTREE,
@@ -153,10 +173,10 @@ class EncaissementForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.encaissement-form', [
-            'accounts' => \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
-            'comptes' => \App\Models\Account::orderBy('code')->get(),
-            'bailleurs' => \App\Domain\Tresorerie\Models\Bailleur::where('is_active', true)->orderBy('nom')->get(),
-            'projets' => \App\Domain\Tresorerie\Models\Financement::orderBy('intitule')->get(),
+            'accounts' => FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
+            'comptes' => Account::orderBy('code')->get(),
+            'bailleurs' => Bailleur::where('is_active', true)->orderBy('nom')->get(),
+            'projets' => Financement::orderBy('intitule')->get(),
         ]);
     }
 }

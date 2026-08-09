@@ -53,9 +53,9 @@ class DocumentPdfService
     /**
      * Rendu HTML d'un document.
      *
-     * @param string $template Chemin de la vue blade (ex : 'pdf.tresorerie.reçu-encaissement')
-     * @param array  $data     Données injectées dans la vue
-     * @param bool   $withChrome Inclut l'en-tête/pied de page standard de l'ERP
+     * @param  string  $template  Chemin de la vue blade (ex : 'pdf.tresorerie.reçu-encaissement')
+     * @param  array  $data  Données injectées dans la vue
+     * @param  bool  $withChrome  Inclut l'en-tête/pied de page standard de l'ERP
      */
     public function html(string $template, array $data = [], bool $withChrome = true): string
     {
@@ -100,11 +100,11 @@ class DocumentPdfService
     /**
      * Téléchargement (download) d'un document PDF.
      *
-     * @param string $filename Nom du fichier (ex : 'recu-encaissement-TRS-2026-000001.pdf')
+     * @param  string  $filename  Nom du fichier (ex : 'recu-encaissement-TRS-2026-000001.pdf')
      */
     public function telecharger(string $template, array $data = [], array $options = []): StreamedResponse
     {
-        $filename = $options['filename'] ?? 'document-' . now()->format('Ymd-His') . '.pdf';
+        $filename = $options['filename'] ?? 'document-'.now()->format('Ymd-His').'.pdf';
 
         $this->journaliser($template, $data);
 
@@ -118,7 +118,7 @@ class DocumentPdfService
      */
     public function afficher(string $template, array $data = [], array $options = []): StreamedResponse
     {
-        $filename = $options['filename'] ?? 'document-' . now()->format('Ymd-His') . '.pdf';
+        $filename = $options['filename'] ?? 'document-'.now()->format('Ymd-His').'.pdf';
 
         $this->journaliser($template, $data);
 
@@ -126,7 +126,7 @@ class DocumentPdfService
             echo $this->renduPdf($template, $data, $options);
         }, $filename, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="' . $filename . '"',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
         ]);
     }
 

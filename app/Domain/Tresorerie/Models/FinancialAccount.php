@@ -7,11 +7,9 @@ namespace App\Domain\Tresorerie\Models;
 use App\Domain\Core\Models\Devise;
 use App\Domain\Core\Models\Entite;
 use App\Domain\RH\Models\Employe;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\DB;
 
 class FinancialAccount extends Model
 {
@@ -168,7 +166,7 @@ class FinancialAccount extends Model
     public function displayName(): string
     {
         if ($this->estBanque()) {
-            return ($this->nom_banque ?: $this->nom) . ($this->numero_compte ? ' · ' . $this->numero_compte : '');
+            return ($this->nom_banque ?: $this->nom).($this->numero_compte ? ' · '.$this->numero_compte : '');
         }
 
         return $this->nom;
@@ -211,8 +209,8 @@ class FinancialAccount extends Model
     public function updateSolde(): void
     {
         $id = (int) $this->id;
-        $entrees = "CASE WHEN type_mouvement = '" . MouvementTresorerie::TYPE_ENCASHMENT . "' OR (type_mouvement = '" . MouvementTresorerie::TYPE_TRANSFER . "' AND financial_account_dest_id = {$id}) THEN montant ELSE 0 END";
-        $sorties = "CASE WHEN type_mouvement = '" . MouvementTresorerie::TYPE_DISBURSEMENT . "' OR (type_mouvement = '" . MouvementTresorerie::TYPE_TRANSFER . "' AND financial_account_id = {$id}) THEN montant ELSE 0 END";
+        $entrees = "CASE WHEN type_mouvement = '".MouvementTresorerie::TYPE_ENCASHMENT."' OR (type_mouvement = '".MouvementTresorerie::TYPE_TRANSFER."' AND financial_account_dest_id = {$id}) THEN montant ELSE 0 END";
+        $sorties = "CASE WHEN type_mouvement = '".MouvementTresorerie::TYPE_DISBURSEMENT."' OR (type_mouvement = '".MouvementTresorerie::TYPE_TRANSFER."' AND financial_account_id = {$id}) THEN montant ELSE 0 END";
 
         $solde = (float) $this->mouvements()
             ->where('statut', 'valide')
@@ -225,12 +223,12 @@ class FinancialAccount extends Model
     protected static function booted(): void
     {
         static::creating(function (self $account) {
-            if (!$account->code) {
+            if (! $account->code) {
                 $prefix = $account->type === self::TYPE_BANK ? 'BQ' : 'CAISSE';
                 $last = self::max('id') ?? 0;
-                $account->code = $prefix . '-' . str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
+                $account->code = $prefix.'-'.str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
             }
-            if (!$account->date_ouverture) {
+            if (! $account->date_ouverture) {
                 $account->date_ouverture = now();
             }
             if ($account->solde_ouverture === null) {

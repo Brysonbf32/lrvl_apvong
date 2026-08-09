@@ -11,11 +11,11 @@ class AGRSaleCompleted
     use Dispatchable;
 
     public function __construct(
-        public readonly float  $amount,
+        public readonly float $amount,
         public readonly string $description,
         public readonly string $paymentMethod,
-        public readonly int    $transactionId,
+        public readonly int $transactionId,
         public readonly string $date,
-        public readonly ?int   $userId = null,
+        public readonly ?int $userId = null,
     ) {}
 }

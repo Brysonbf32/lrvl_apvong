@@ -3,10 +3,14 @@
 namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\EcritureComptable;
+use App\Domain\Comptabilite\Models\ExerciceComptable;
 use App\Domain\Comptabilite\Models\Journal;
 use App\Domain\Comptabilite\Models\LigneEcriture;
 use App\Domain\Comptabilite\Models\PlanComptable;
+use App\Domain\Core\Models\Devise;
 use App\Services\AccountingService;
+use App\Services\AuditService;
+use App\Services\ExerciceComptableService;
 use App\Services\ReferenceGeneratorService;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
@@ -87,36 +91,36 @@ class EcritureComptableForm extends Component
     public function prochaineReference(): string
     {
         $journal = $this->journalOD;
-        if (!$journal) {
+        if (! $journal) {
             return 'ECR-...';
         }
 
-        $exercice = \App\Domain\Comptabilite\Models\ExerciceComptable::where('statut', 'OUVERT')
+        $exercice = ExerciceComptable::where('statut', 'OUVERT')
             ->where('entite_id', auth()->user()?->entite_id)
             ->whereDate('date_debut', '<=', $this->date_ecriture ?: now()->toDateString())
             ->whereDate('date_fin', '>=', $this->date_ecriture ?: now()->toDateString())
             ->first();
 
-        if (!$exercice) {
+        if (! $exercice) {
             return 'ECR-...';
         }
 
         return app(ReferenceGeneratorService::class)->preview(
             'ecriture_comptable',
-            $exercice->id . ':' . $journal->id
+            $exercice->id.':'.$journal->id
         );
     }
 
     #[Computed(persist: false)]
     public function totalDebit(): float
     {
-        return (float) collect($this->lignes)->sum(fn($l) => (float) ($l['debit'] ?? 0));
+        return (float) collect($this->lignes)->sum(fn ($l) => (float) ($l['debit'] ?? 0));
     }
 
     #[Computed(persist: false)]
     public function totalCredit(): float
     {
-        return (float) collect($this->lignes)->sum(fn($l) => (float) ($l['credit'] ?? 0));
+        return (float) collect($this->lignes)->sum(fn ($l) => (float) ($l['credit'] ?? 0));
     }
 
     #[Computed(persist: false)]
@@ -128,22 +132,24 @@ class EcritureComptableForm extends Component
     #[Computed(persist: false)]
     public function peutSauvegarder(): bool
     {
-        if (!$this->equilibre) {
+        if (! $this->equilibre) {
             return false;
         }
-        if ($this->date_ecriture && !$this->periodeOuverte) {
+        if ($this->date_ecriture && ! $this->periodeOuverte) {
             return false;
         }
+
         return true;
     }
 
     #[Computed(persist: false)]
     public function periodeOuverte(): bool
     {
-        if (!$this->date_ecriture) {
+        if (! $this->date_ecriture) {
             return false;
         }
-        return \App\Domain\Comptabilite\Models\ExerciceComptable::where('statut', 'OUVERT')
+
+        return ExerciceComptable::where('statut', 'OUVERT')
             ->where('entite_id', auth()->user()?->entite_id)
             ->whereDate('date_debut', '<=', $this->date_ecriture)
             ->whereDate('date_fin', '>=', $this->date_ecriture)
@@ -185,6 +191,7 @@ class EcritureComptableForm extends Component
 
         if ($ecriture->statut === 'COMPTABILISE' || $ecriture->statut === 'ANNULE') {
             $this->dispatch('notify', type: 'error', message: 'Une écriture comptabilisée ou annulée ne peut pas être modifiée.');
+
             return;
         }
 
@@ -196,7 +203,7 @@ class EcritureComptableForm extends Component
         $this->motif_backdating = '';
         $this->libelle = $ecriture->libelle;
         $this->reference_piece = $ecriture->reference_piece ?? '';
-        $this->lignes = $ecriture->lignes->map(fn($l) => [
+        $this->lignes = $ecriture->lignes->map(fn ($l) => [
             'compte_id' => (string) $l->compte_id,
             'libelle' => $l->libelle,
             'debit' => (string) $l->debit,
@@ -238,16 +245,18 @@ class EcritureComptableForm extends Component
     {
         $aujourdhui = now()->toDateString();
 
-        if (!$value || $value === $aujourdhui) {
+        if (! $value || $value === $aujourdhui) {
             $this->isBackdating = false;
+
             return;
         }
 
         // Toute date différente d'aujourd'hui = saisie rétroactive (backdating).
-        if (!$this->peutBackdater) {
+        if (! $this->peutBackdater) {
             $this->date_ecriture = $aujourdhui;
             $this->isBackdating = false;
             $this->dispatch('notify', type: 'error', message: 'Modification de la date refusée : vous n\'avez pas la permission de saisir une écriture rétroactive.');
+
             return;
         }
 
@@ -260,22 +269,25 @@ class EcritureComptableForm extends Component
         abort_unless($user?->can($this->ecriture_id ? 'compabilite.ecriture.modifier' : 'compabilite.ecriture.creer') && $user->entite_id, 403);
 
         try {
-            app(\App\Services\ExerciceComptableService::class)->assertDateDansExerciceOuvert($this->date_ecriture);
+            app(ExerciceComptableService::class)->assertDateDansExerciceOuvert($this->date_ecriture);
         } catch (\Throwable $exception) {
             $this->addError('date_ecriture', $exception->getMessage());
+
             return;
         }
 
         // Un backdating (date ≠ aujourd'hui) exige un motif justificatif.
-        if ($this->isBackdating && !trim((string) $this->motif_backdating)) {
+        if ($this->isBackdating && ! trim((string) $this->motif_backdating)) {
             $this->addError('motif_backdating', 'Un motif est obligatoire pour une saisie d\'écriture rétroactive.');
+
             return;
         }
 
         $this->validate();
 
-        if (!$this->equilibre) {
+        if (! $this->equilibre) {
             $this->addError('lignes', 'Le total des débits doit être égal au total des crédits.');
+
             return;
         }
 
@@ -285,17 +297,19 @@ class EcritureComptableForm extends Component
 
             if (($debit > 0) === ($credit > 0)) {
                 $this->addError("lignes.{$index}.debit", 'Renseignez un débit ou un crédit strictement positif, jamais les deux.');
+
                 return;
             }
         }
 
         $journal = $this->journalOD;
-        if (!$journal) {
+        if (! $journal) {
             $this->dispatch('notify', type: 'error', message: 'Le journal des opérations diverses (OD) est introuvable ou inactif.');
+
             return;
         }
 
-        $lignes = array_map(fn($l) => [
+        $lignes = array_map(fn ($l) => [
             'compte_id' => (int) $l['compte_id'],
             'libelle' => $l['libelle'] ?: $this->libelle,
             'debit' => (float) ($l['debit'] ?? 0),
@@ -333,7 +347,7 @@ class EcritureComptableForm extends Component
                     foreach ($lignes as $index => $ligne) {
                         LigneEcriture::create($ligne + [
                             'ecriture_id' => $ecriture->id,
-                            'devise_id' => \App\Domain\Core\Models\Devise::where('code', 'USD')->value('id'),
+                            'devise_id' => Devise::where('code', 'USD')->value('id'),
                             'ordre' => $index + 1,
                         ]);
                     }
@@ -359,7 +373,7 @@ class EcritureComptableForm extends Component
             // Trace d'audit de la modification de date (backdating) :
             // utilisateur, ancienne date, nouvelle date, motif.
             if ($this->isBackdating && $this->date_originale !== $this->date_ecriture) {
-                app(\App\Services\AuditService::class)->logCustom(
+                app(AuditService::class)->logCustom(
                     action: 'DATE_CHANGE',
                     table: 'ecritures_comptables',
                     recordId: $ecriture->id,
@@ -372,6 +386,7 @@ class EcritureComptableForm extends Component
             }
         } catch (\Throwable $e) {
             $this->dispatch('notify', type: 'error', message: $e->getMessage());
+
             return;
         }
 

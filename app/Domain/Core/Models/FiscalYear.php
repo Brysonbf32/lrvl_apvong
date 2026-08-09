@@ -29,17 +29,35 @@ class FiscalYear extends Model
         ];
     }
 
-    public function entite(): BelongsTo { return $this->belongsTo(Entite::class); }
-    public function ouvertPar(): BelongsTo { return $this->belongsTo(User::class, 'ouvert_par'); }
-    public function cloturePar(): BelongsTo { return $this->belongsTo(User::class, 'cloture_par'); }
-    public function periods(): HasMany { return $this->hasMany(FiscalPeriod::class, 'fiscal_year_id'); }
+    public function entite(): BelongsTo
+    {
+        return $this->belongsTo(Entite::class);
+    }
+
+    public function ouvertPar(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'ouvert_par');
+    }
+
+    public function cloturePar(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cloture_par');
+    }
+
+    public function periods(): HasMany
+    {
+        return $this->hasMany(FiscalPeriod::class, 'fiscal_year_id');
+    }
 
     public function periodeOuverte(): ?FiscalPeriod
     {
         return $this->periods()->where('statut', 'OUVERT')->where('is_cloture', false)->first();
     }
 
-    public function estOuvert(): bool { return $this->statut === 'OUVERT'; }
+    public function estOuvert(): bool
+    {
+        return $this->statut === 'OUVERT';
+    }
 
     public static function exerciceActif(): ?self
     {

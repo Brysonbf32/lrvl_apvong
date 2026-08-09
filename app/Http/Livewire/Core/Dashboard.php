@@ -11,28 +11,45 @@ class Dashboard extends Component
     public bool $loaded = false;
 
     public float $soldeBanque = 0;
+
     public float $soldeCaisse = 0;
+
     public float $soldeDisponible = 0;
+
     public int $totalEmployes = 0;
+
     public int $projetsActifs = 0;
+
     public float $budgetAnnuel = 0;
+
     public float $budgetConsomme = 0;
+
     public float $budgetDisponible = 0;
+
     public float $depensesMois = 0;
+
     public float $recettesMois = 0;
+
     public float $totalProduits = 0;
+
     public float $totalCharges = 0;
+
     public float $resultatNet = 0;
+
     public float $tauxExecution = 0;
+
     public array $recentTransactions = [];
+
     public array $recettesParMois = [];
+
     public array $depensesParMois = [];
+
     public string $userName = '';
 
     public function mount(): void
     {
         $user = auth()->user();
-        $this->userName = $user?->prenom . ' ' . $user?->nom;
+        $this->userName = $user?->prenom.' '.$user?->nom;
     }
 
     public function loadStats(DashboardService $dashboard): void

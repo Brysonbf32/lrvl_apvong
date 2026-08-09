@@ -29,10 +29,10 @@ class MontantEnLettres
         $entier = (int) floor($montant);
         $centimes = (int) round(($montant - $entier) * 100);
 
-        $parties = [self::nombreEnLettres($entier) . ' ' . self::unite($entier, $devise)];
+        $parties = [self::nombreEnLettres($entier).' '.self::unite($entier, $devise)];
 
         if ($centimes > 0) {
-            $parties[] = self::nombreEnLettres($centimes) . ' ' . ($centimes > 1 ? 'centimes' : 'centime');
+            $parties[] = self::nombreEnLettres($centimes).' '.($centimes > 1 ? 'centimes' : 'centime');
         }
 
         return ucfirst(implode(' et ', $parties));
@@ -53,7 +53,7 @@ class MontantEnLettres
     protected static function nombreEnLettres(int $nombre): string
     {
         if ($nombre < 0) {
-            return 'moins ' . self::nombreEnLettres(abs($nombre));
+            return 'moins '.self::nombreEnLettres(abs($nombre));
         }
 
         if ($nombre < 21) {
@@ -67,13 +67,13 @@ class MontantEnLettres
         if ($nombre < 1000) {
             $centaines = (int) floor($nombre / 100);
             $reste = $nombre % 100;
-            $centaineTexte = $centaines > 1 ? self::UNITE[$centaines] . ' cent' : 'cent';
+            $centaineTexte = $centaines > 1 ? self::UNITE[$centaines].' cent' : 'cent';
 
             if ($reste === 0) {
-                return $centaines > 1 ? $centaineTexte . 's' : $centaineTexte;
+                return $centaines > 1 ? $centaineTexte.'s' : $centaineTexte;
             }
 
-            return $centaineTexte . ' ' . self::nombreEnLettres($reste);
+            return $centaineTexte.' '.self::nombreEnLettres($reste);
         }
 
         if ($nombre < 1000000) {
@@ -83,11 +83,11 @@ class MontantEnLettres
             if ($milliers === 1) {
                 $texte = 'mille';
             } else {
-                $texte = self::nombreEnLettres($milliers) . ' mille';
+                $texte = self::nombreEnLettres($milliers).' mille';
             }
 
             if ($reste > 0) {
-                $texte .= ' ' . self::nombreEnLettres($reste);
+                $texte .= ' '.self::nombreEnLettres($reste);
             }
 
             return $texte;
@@ -95,10 +95,10 @@ class MontantEnLettres
 
         $millions = (int) floor($nombre / 1000000);
         $reste = $nombre % 1000000;
-        $texte = self::nombreEnLettres($millions) . ($millions > 1 ? ' millions' : ' million');
+        $texte = self::nombreEnLettres($millions).($millions > 1 ? ' millions' : ' million');
 
         if ($reste > 0) {
-            $texte .= ' ' . self::nombreEnLettres($reste);
+            $texte .= ' '.self::nombreEnLettres($reste);
         }
 
         return $texte;
@@ -112,12 +112,12 @@ class MontantEnLettres
 
         // 70, 71-79 (soixante-dix = 60+10)
         if ($nombre >= 70 && $nombre <= 79) {
-            return self::UNITE[60] . '-' . self::nombreEnLettres($nombre - 60);
+            return self::UNITE[60].'-'.self::nombreEnLettres($nombre - 60);
         }
 
         // 90-99 (quatre-vingt-dix = 80+10)
         if ($nombre >= 90) {
-            return self::UNITE[80] . '-' . self::nombreEnLettres($nombre - 80);
+            return self::UNITE[80].'-'.self::nombreEnLettres($nombre - 80);
         }
 
         $dizaine = (int) floor($nombre / 10) * 10;
@@ -128,9 +128,9 @@ class MontantEnLettres
         }
 
         if ($dizaine === 80) {
-            return 'quatre-vingt-' . self::UNITE[$unite];
+            return 'quatre-vingt-'.self::UNITE[$unite];
         }
 
-        return self::UNITE[$dizaine] . '-' . self::UNITE[$unite];
+        return self::UNITE[$dizaine].'-'.self::UNITE[$unite];
     }
 }

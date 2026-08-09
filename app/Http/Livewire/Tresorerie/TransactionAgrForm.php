@@ -4,14 +4,16 @@ namespace App\Http\Livewire\Tresorerie;
 
 use App\Domain\Tresorerie\Enums\SourceModule;
 use App\Domain\Tresorerie\Models\ActiviteAgr;
+use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Domain\Tresorerie\Models\TransactionAgr;
 use App\Http\Livewire\Traits\HasBalance;
 use App\Http\Livewire\Traits\WithFinancialValidation;
+use App\Services\AuditService;
 use App\Services\TreasuryService;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Illuminate\Support\Facades\DB;
 
 class TransactionAgrForm extends Component
 {
@@ -61,14 +63,20 @@ class TransactionAgrForm extends Component
     #[Computed(persist: false)]
     public function activite(): ?ActiviteAgr
     {
-        if (!$this->activite_agr_id) return null;
+        if (! $this->activite_agr_id) {
+            return null;
+        }
+
         return ActiviteAgr::find($this->activite_agr_id);
     }
 
     #[Computed(persist: false)]
     public function totalVentes(): float
     {
-        if (!$this->activite_agr_id) return 0;
+        if (! $this->activite_agr_id) {
+            return 0;
+        }
+
         return (float) TransactionAgr::where('activite_agr_id', $this->activite_agr_id)
             ->where('statut', 'valide')
             ->sum('montant');
@@ -100,8 +108,9 @@ class TransactionAgrForm extends Component
     {
         $this->validate();
 
-        if (!$this->financial_account_id) {
+        if (! $this->financial_account_id) {
             $this->addError('financial_account_id', 'Sélectionnez un compte financier.');
+
             return;
         }
 
@@ -109,9 +118,9 @@ class TransactionAgrForm extends Component
         $this->demandeConfirmation(
             action: 'executerSave',
             title: 'Enregistrer la vente',
-            message: "Confirmez la vente AGR de " . usd((float) $this->montant) . " ?\n\n" .
-                "Activité : {$activite?->nom}\n" .
-                "Mode : " . strtoupper($this->mode_paiement) . "\n\n" .
+            message: 'Confirmez la vente AGR de '.usd((float) $this->montant)." ?\n\n".
+                "Activité : {$activite?->nom}\n".
+                'Mode : '.strtoupper($this->mode_paiement)."\n\n".
                 "Un encaissement sera créé et l'écriture comptable générée.",
             type: 'info',
         );
@@ -122,18 +131,18 @@ class TransactionAgrForm extends Component
         $this->validate();
 
         DB::transaction(function () use ($treasury) {
-            $activite = $this->activite;
+            $activite = ActiviteAgr::find($this->activite_agr_id);
             $amount = (float) $this->montant;
-            $sourceUrl = request()?->url() . '?activite_id=' . $this->activite_agr_id;
+            $sourceUrl = request()?->url().'?activite_id='.$this->activite_agr_id;
 
             $mouvement = $treasury->creerEncaissement(
                 module: SourceModule::AGR,
                 montant: $amount,
                 date: $this->date_transaction,
                 financialAccountId: $this->financial_account_id,
-                motif: 'Vente AGR: ' . ($activite?->nom ?? ''),
+                motif: 'Vente AGR: '.($activite?->nom ?? ''),
                 tiers: $this->tiers,
-                reference: 'AGR-' . $this->activite_agr_id . '-' . now()->format('YmdHis'),
+                reference: 'AGR-'.$this->activite_agr_id.'-'.now()->format('YmdHis'),
                 sourceId: $this->activite_agr_id,
                 sourceUrl: $sourceUrl,
                 paymentMethod: $this->mode_paiement,
@@ -149,6 +158,20 @@ class TransactionAgrForm extends Component
                 'statut' => $this->statut,
             ]);
 
+            app(AuditService::class)->logCustom(
+                action: 'VENTE_AGR',
+                table: 'activites_agr',
+                recordId: $this->activite_agr_id,
+                newValues: [
+                    'transaction_id' => $transaction->id,
+                    'montant' => $amount,
+                    'date_transaction' => $this->date_transaction,
+                    'mode_paiement' => $this->mode_paiement,
+                    'tiers' => $this->tiers ?: null,
+                    'mouvement_id' => $mouvement->id,
+                ],
+            );
+
             $this->showModal = false;
             $this->dispatch('transaction-saved', activiteId: $this->activite_agr_id);
             $this->dispatch('notify', type: 'success', message: 'Vente enregistrée. Écriture comptable et Grand Livre mis à jour.');
@@ -158,7 +181,7 @@ class TransactionAgrForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.transaction-agr-form', [
-            'accounts' => \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
+            'accounts' => FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
         ]);
     }
 }

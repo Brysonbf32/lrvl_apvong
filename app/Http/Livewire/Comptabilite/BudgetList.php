@@ -4,6 +4,8 @@ namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\Budget;
 use App\Domain\Comptabilite\Models\ExerciceComptable;
+use App\Services\ComptabiliteService;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -47,9 +49,7 @@ class BudgetList extends Component
     }
 
     #[On('budget-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function render()
     {
@@ -57,7 +57,7 @@ class BudgetList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('periode', 'like', '%' . $this->search . '%');
+                $q->where('periode', 'like', '%'.$this->search.'%');
             });
         }
 
@@ -67,7 +67,7 @@ class BudgetList extends Component
 
         $budgets = $query->orderBy('created_at', 'desc')->paginate(10);
 
-        $service = app(\App\Services\ComptabiliteService::class);
+        $service = app(ComptabiliteService::class);
         $exerciceId = $this->selectedExercice ? (int) $this->selectedExercice : null;
         $soldes = $service->soldesParCompte($exerciceId);
 
@@ -100,7 +100,7 @@ class BudgetList extends Component
         return auth()->user()?->can('compabilite.budget.modifier') ?? false;
     }
 
-    private function query(): \Illuminate\Database\Eloquent\Builder
+    private function query(): Builder
     {
         $user = auth()->user();
 

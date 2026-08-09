@@ -100,6 +100,7 @@ class AnomalieForm extends Component
     {
         $missions = MissionAudit::orderBy('titre')->get();
         $controles = Controle::orderBy('description')->get();
+
         return view('livewire.audit.anomalie-form', compact('missions', 'controles'));
     }
 }

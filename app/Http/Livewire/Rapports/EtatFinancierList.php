@@ -27,7 +27,7 @@ class EtatFinancierList extends Component
             ->pluck('annee')
             ->toArray();
 
-        if (!empty($this->exercices)) {
+        if (! empty($this->exercices)) {
             $this->exercice = $this->exercices[0];
         }
     }
@@ -44,8 +44,8 @@ class EtatFinancierList extends Component
         $equilibre = null;
 
         if ($this->exercice) {
-            $from = $this->exercice . '-01-01';
-            $to = $this->exercice . '-12-31';
+            $from = $this->exercice.'-01-01';
+            $to = $this->exercice.'-12-31';
 
             $soldes = $service->soldesParCompte(null, $from, $to);
 

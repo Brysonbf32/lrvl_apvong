@@ -23,31 +23,31 @@ class EcritureImpressionController
         $query = EcritureComptable::with(['journal', 'lignes.compte'])
             ->whereHas('journal', fn ($journal) => $journal->where('entite_id', $request->user()->entite_id));
 
-        if (!empty($validated['search'])) {
+        if (! empty($validated['search'])) {
             $query->where(function ($q) use ($validated) {
-                $q->where('numero_ecriture', 'like', '%' . $validated['search'] . '%')
-                  ->orWhere('libelle', 'like', '%' . $validated['search'] . '%')
-                  ->orWhere('reference_piece', 'like', '%' . $validated['search'] . '%');
+                $q->where('numero_ecriture', 'like', '%'.$validated['search'].'%')
+                    ->orWhere('libelle', 'like', '%'.$validated['search'].'%')
+                    ->orWhere('reference_piece', 'like', '%'.$validated['search'].'%');
             });
         }
 
-        if (!empty($validated['statut'])) {
+        if (! empty($validated['statut'])) {
             $query->where('statut', $validated['statut']);
         }
 
-        if (!empty($validated['journal'])) {
+        if (! empty($validated['journal'])) {
             $query->where('journal_id', $validated['journal']);
         }
 
-        if (!empty($validated['module'])) {
+        if (! empty($validated['module'])) {
             $query->where('module_source', $validated['module']);
         }
 
-        if (!empty($validated['debut'])) {
+        if (! empty($validated['debut'])) {
             $query->whereDate('date_ecriture', '>=', $validated['debut']);
         }
 
-        if (!empty($validated['fin'])) {
+        if (! empty($validated['fin'])) {
             $query->whereDate('date_ecriture', '<=', $validated['fin']);
         }
 

@@ -10,6 +10,7 @@ use App\Services\DocumentPdfService;
 use App\Services\ExportExcelService;
 use App\Services\TreasuryService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MouvementExportController
@@ -30,7 +31,7 @@ class MouvementExportController
             'compteComptable', 'employe', 'bailleur', 'projet', 'ecriture',
         ])->findOrFail($id);
 
-        $reference = $mouvement->reference_number ?? ($mouvement->reference ?? ('MVT-' . $mouvement->id));
+        $reference = $mouvement->reference_number ?? ($mouvement->reference ?? ('MVT-'.$mouvement->id));
 
         return $this->pdf->afficher(
             'pdf.tresorerie.bulletin-mouvement',
@@ -56,13 +57,13 @@ class MouvementExportController
                 'totaux' => $totaux,
                 'filtres' => $this->resumeFiltres($filters),
                 'document' => [
-                    'reference' => 'MVT-LISTE-' . now()->format('Ymd-His'),
+                    'reference' => 'MVT-LISTE-'.now()->format('Ymd-His'),
                     'type' => 'liste_mouvements',
                 ],
             ],
             [
                 'orientation' => 'landscape',
-                'filename' => 'mouvements-tresorerie-' . now()->format('Y-m-d') . '.pdf',
+                'filename' => 'mouvements-tresorerie-'.now()->format('Y-m-d').'.pdf',
             ],
         );
     }
@@ -91,11 +92,11 @@ class MouvementExportController
 
         $rows = $mouvements->map(function (MouvementTresorerie $m) {
             $compte = $m->estTransfert()
-                ? $m->compteSourceLabel() . ' → ' . $m->compteDestLabel()
+                ? $m->compteSourceLabel().' → '.$m->compteDestLabel()
                 : $m->compteSourceLabel();
 
             return [
-                $m->reference_number ?? ($m->reference ?? ('MVT-' . $m->id)),
+                $m->reference_number ?? ($m->reference ?? ('MVT-'.$m->id)),
                 $m->date_mouvement?->format('d/m/Y'),
                 $m->typeLabel(),
                 $m->projetLabel(),
@@ -104,7 +105,7 @@ class MouvementExportController
                 (float) $m->montant,
                 (float) ($m->solde_avant ?? 0),
                 (float) ($m->solde_apres ?? 0),
-                $m->creePar ? ($m->creePar->prenom . ' ' . $m->creePar->nom) : '—',
+                $m->creePar ? ($m->creePar->prenom.' '.$m->creePar->nom) : '—',
                 $m->statutLabel(),
             ];
         })->all();
@@ -113,7 +114,7 @@ class MouvementExportController
             'Mouvements de trésorerie',
             $headers,
             $rows,
-            'mouvements-tresorerie-' . now()->format('Y-m-d-Hi'),
+            'mouvements-tresorerie-'.now()->format('Y-m-d-Hi'),
         );
     }
 
@@ -145,7 +146,7 @@ class MouvementExportController
     /**
      * Totaux de la liste exportée.
      */
-    private function totaux(\Illuminate\Support\Collection $mouvements): array
+    private function totaux(Collection $mouvements): array
     {
         return [
             'nombre' => $mouvements->count(),
@@ -162,7 +163,7 @@ class MouvementExportController
     {
         $parts = [];
 
-        if (!empty($filters['type'])) {
+        if (! empty($filters['type'])) {
             $parts[] = match ($filters['type']) {
                 MouvementTresorerie::TYPE_ENCASHMENT => 'Encaissements',
                 MouvementTresorerie::TYPE_DISBURSEMENT => 'Décaissements',
@@ -170,16 +171,18 @@ class MouvementExportController
                 default => $filters['type'],
             };
         }
-        if (!empty($filters['statut'])) $parts[] = 'Statut : ' . ucfirst((string) $filters['statut']);
-        if (!empty($filters['source_module'])) {
-            $parts[] = 'Provenance : ' . (SourceModule::tryFrom($filters['source_module'])?->label() ?? $filters['source_module']);
+        if (! empty($filters['statut'])) {
+            $parts[] = 'Statut : '.ucfirst((string) $filters['statut']);
         }
-        if (!empty($filters['date_from']) && !empty($filters['date_to'])) {
-            $parts[] = 'Du ' . $filters['date_from'] . ' au ' . $filters['date_to'];
-        } elseif (!empty($filters['date_from'])) {
-            $parts[] = 'À partir du ' . $filters['date_from'];
-        } elseif (!empty($filters['date_to'])) {
-            $parts[] = 'Jusqu\'au ' . $filters['date_to'];
+        if (! empty($filters['source_module'])) {
+            $parts[] = 'Provenance : '.(SourceModule::tryFrom($filters['source_module'])?->label() ?? $filters['source_module']);
+        }
+        if (! empty($filters['date_from']) && ! empty($filters['date_to'])) {
+            $parts[] = 'Du '.$filters['date_from'].' au '.$filters['date_to'];
+        } elseif (! empty($filters['date_from'])) {
+            $parts[] = 'À partir du '.$filters['date_from'];
+        } elseif (! empty($filters['date_to'])) {
+            $parts[] = 'Jusqu\'au '.$filters['date_to'];
         }
 
         return $parts ? implode(' · ', $parts) : 'Tous les mouvements';

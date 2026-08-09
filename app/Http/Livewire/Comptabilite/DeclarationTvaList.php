@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\DeclarationTva;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -33,9 +34,7 @@ class DeclarationTvaList extends Component
     }
 
     #[On('declaration-tva-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function cancel(int $id): void
     {
@@ -44,6 +43,7 @@ class DeclarationTvaList extends Component
         $declaration = $this->query()->findOrFail($id);
         if ($declaration->statut === 'ANNULE') {
             $this->dispatch('notify', type: 'error', message: 'Cette déclaration est déjà annulée.');
+
             return;
         }
 
@@ -58,7 +58,7 @@ class DeclarationTvaList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('periode', 'like', '%' . $this->search . '%');
+                $q->where('periode', 'like', '%'.$this->search.'%');
             });
         }
 
@@ -77,7 +77,7 @@ class DeclarationTvaList extends Component
         return auth()->user()?->can('compabilite.tva.declarer') ?? false;
     }
 
-    private function query(): \Illuminate\Database\Eloquent\Builder
+    private function query(): Builder
     {
         $user = auth()->user();
 

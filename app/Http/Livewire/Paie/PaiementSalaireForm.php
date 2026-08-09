@@ -3,14 +3,17 @@
 namespace App\Http\Livewire\Paie;
 
 use App\Domain\Paie\Models\BulletinPaie;
+use App\Domain\Paie\Models\CloturePaie;
 use App\Domain\Paie\Models\PaiementSalaire;
+use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Events\PayrollProcessed;
 use App\Http\Livewire\Traits\HasBalance;
 use App\Http\Livewire\Traits\WithFinancialValidation;
+use App\Services\ReferenceGeneratorService;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Illuminate\Support\Facades\DB;
 
 class PaiementSalaireForm extends Component
 {
@@ -51,7 +54,10 @@ class PaiementSalaireForm extends Component
     #[Computed(persist: false)]
     public function bulletin(): ?BulletinPaie
     {
-        if (!$this->bulletin_id) return null;
+        if (! $this->bulletin_id) {
+            return null;
+        }
+
         return BulletinPaie::with('employe')->find($this->bulletin_id);
     }
 
@@ -82,27 +88,36 @@ class PaiementSalaireForm extends Component
     #[Computed(persist: false)]
     public function prochaineReference(): string
     {
-        return app(\App\Services\ReferenceGeneratorService::class)->preview('paiement_salaire');
+        return app(ReferenceGeneratorService::class)->preview('paiement_salaire');
     }
 
     #[Computed(persist: false)]
     public function soldeInsuffisant(): bool
     {
-        if (!$this->estEffectue) return false;
+        if (! $this->estEffectue) {
+            return false;
+        }
         $net = $this->salaireNet;
-        if ($net <= 0) return false;
+        if ($net <= 0) {
+            return false;
+        }
         if ($this->financial_account_id) {
             $this->balanceAccountId = $this->financial_account_id;
             unset($this->soldeCompte);
+
             return $net > $this->soldeCompte;
         }
+
         return false;
     }
 
     #[Computed(persist: false)]
     public function peutSauvegarder(): bool
     {
-        if ($this->soldeInsuffisant) return false;
+        if ($this->soldeInsuffisant) {
+            return false;
+        }
+
         return true;
     }
 
@@ -114,9 +129,12 @@ class PaiementSalaireForm extends Component
     }
 
     #[On('openCreatePaiementSalaire')]
-    public function openCreate(): void
+    public function openCreate($bulletinId = null): void
     {
         $this->resetForm();
+        if ($bulletinId) {
+            $this->bulletin_id = $bulletinId;
+        }
         $this->showModal = true;
     }
 
@@ -151,15 +169,23 @@ class PaiementSalaireForm extends Component
     {
         $this->validate();
 
+        if (CloturePaie::periodeFermee($this->bulletin?->periode ?? '')) {
+            $this->addError('bulletin_id', 'La période de ce bulletin est clôturée. Paiement impossible.');
+            $this->dispatch('notify', type: 'error', message: 'La période de ce bulletin est clôturée. Paiement impossible.');
+
+            return;
+        }
+
         if ($this->soldeInsuffisant) {
-            $this->dispatch('notify', type: 'error', message: 'Solde du compte insuffisant pour ce paiement de ' . usd($this->salaireNet) . '.');
+            $this->dispatch('notify', type: 'error', message: 'Solde du compte insuffisant pour ce paiement de '.usd($this->salaireNet).'.');
+
             return;
         }
 
         $this->demandeConfirmation(
             action: 'executerSave',
             title: 'Confirmer le paiement',
-            message: 'Voulez-vous vraiment effectuer ce paiement de ' . usd($this->salaireNet) . ' pour ' . ($this->bulletin?->employe?->nom ?? '') . ' ?' .
+            message: 'Voulez-vous vraiment effectuer ce paiement de '.usd($this->salaireNet).' pour '.($this->bulletin?->employe?->nom ?? '').' ?'.
                 "\nCette opération créera automatiquement :\n- une écriture comptable,\n- un mouvement de trésorerie,\n- la mise à jour du Grand Livre,\n- les rapports financiers.",
             type: 'danger',
         );
@@ -168,6 +194,12 @@ class PaiementSalaireForm extends Component
     public function executerSave(): void
     {
         $this->validate();
+
+        if (CloturePaie::periodeFermee($this->bulletin?->periode ?? '')) {
+            $this->dispatch('notify', type: 'error', message: 'La période de ce bulletin est clôturée. Paiement impossible.');
+
+            return;
+        }
 
         DB::transaction(function () {
             $data = [
@@ -196,6 +228,10 @@ class PaiementSalaireForm extends Component
                 }
             }
 
+            if ($this->statut === 'EFFECTUE') {
+                BulletinPaie::whereKey($this->bulletin_id)->where('statut', '!=', 'PAYE')->update(['statut' => 'PAYE']);
+            }
+
             $this->showModal = false;
             $this->dispatch('paiement-salaire-saved');
             $this->dispatch('notify', type: 'success', message: $message);
@@ -220,7 +256,8 @@ class PaiementSalaireForm extends Component
     public function render()
     {
         $bulletins = BulletinPaie::with('employe')->orderByDesc('id')->get();
-        $comptes = \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('type')->orderBy('nom')->get();
+        $comptes = FinancialAccount::where('statut', 'ACTIVE')->orderBy('type')->orderBy('nom')->get();
+
         return view('livewire.paie.paiement-salaire-form', compact('bulletins', 'comptes'));
     }
 }

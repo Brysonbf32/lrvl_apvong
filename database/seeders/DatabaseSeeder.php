@@ -85,5 +85,6 @@ class DatabaseSeeder extends Seeder
         $this->call(PostingRulesSeeder::class);
         $this->call(TreasuryDemoSeeder::class);
         $this->call(TauxTvaSeeder::class);
+        $this->call(TypeCongeSeeder::class);
     }
 }

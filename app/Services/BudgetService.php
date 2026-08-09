@@ -7,7 +7,6 @@ namespace App\Services;
 use App\Domain\Comptabilite\Models\Budget;
 use App\Domain\Comptabilite\Models\ExerciceComptable;
 use App\Models\Account;
-use App\Services\LedgerService;
 use Illuminate\Support\Facades\DB;
 
 class BudgetService
@@ -21,19 +20,21 @@ class BudgetService
     {
         $budget = Budget::findOrFail($budgetId);
         $consomme = $this->consommationReelle($budget->compte_id, $budget->periode, $date);
+
         return (float) $budget->montant_prevu - (float) $budget->montant_engage - $consomme;
     }
 
     public function consommationReelle(?int $compteId, ?string $periode = null, ?string $date = null): float
     {
-        if (!$compteId) {
+        if (! $compteId) {
             return 0;
         }
         $account = Account::find($compteId);
-        if (!$account) {
+        if (! $account) {
             return 0;
         }
         $balance = $this->ledger->balance($compteId, $date);
+
         return $account->normal_balance === 'DEBIT' ? max(0, $balance) : 0;
     }
 
@@ -42,8 +43,8 @@ class BudgetService
         $disponible = $this->budgetDisponible($budgetId);
         if ($montant > $disponible) {
             throw new \RuntimeException(
-                "Budget insuffisant. Disponible: USD " . number_format($disponible, 2) .
-                ", Requis: USD " . number_format($montant, 2)
+                'Budget insuffisant. Disponible: USD '.number_format($disponible, 2).
+                ', Requis: USD '.number_format($montant, 2)
             );
         }
     }
@@ -114,9 +115,10 @@ class BudgetService
     {
         $annee ??= now()->year;
         $exercice = ExerciceComptable::where('annee', $annee)->first();
-        if (!$exercice) {
+        if (! $exercice) {
             return ['total_prevu' => 0, 'total_engage' => 0, 'total_realise' => 0, 'total_disponible' => 0];
         }
+
         return $this->budgetParExercice($exercice->id);
     }
 }

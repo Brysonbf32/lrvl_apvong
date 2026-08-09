@@ -2,12 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Tresorerie\Models\FinancialAccount;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 class RecalcBalances extends Command
 {
     protected $signature = 'app:recalc-balances';
+
     protected $description = 'Recalculate solde_actuel for caisses and banques from movements';
 
     public function handle()
@@ -47,7 +49,7 @@ class RecalcBalances extends Command
         }
 
         $this->info('Recalculating financial account balances...');
-        foreach (\App\Domain\Tresorerie\Models\FinancialAccount::all() as $account) {
+        foreach (FinancialAccount::all() as $account) {
             $account->updateSolde();
             $this->line("  {$account->code} ({$account->nom}): solde_actuel={$account->solde_actuel}");
         }

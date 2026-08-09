@@ -34,8 +34,8 @@ class ExerciceComptableForm extends Component
     {
         // Set default year to current year
         $this->annee = date('Y');
-        $this->date_debut = date('Y') . '-01-01';
-        $this->date_fin = date('Y') . '-12-31';
+        $this->date_debut = date('Y').'-01-01';
+        $this->date_fin = date('Y').'-12-31';
     }
 
     #[On('openCreateExercice')]
@@ -70,8 +70,8 @@ class ExerciceComptableForm extends Component
         $this->exercice_id = null;
         $this->entite_id = '';
         $this->annee = date('Y');
-        $this->date_debut = date('Y') . '-01-01';
-        $this->date_fin = date('Y') . '-12-31';
+        $this->date_debut = date('Y').'-01-01';
+        $this->date_fin = date('Y').'-12-31';
         $this->statut = 'OUVERT';
         $this->resetErrorBag();
     }
@@ -88,11 +88,13 @@ class ExerciceComptableForm extends Component
 
             if ($exercice->statut !== 'OUVERT') {
                 $this->addError('statut', 'Un exercice clôturé ne peut pas être modifié. Utilisez la réouverture autorisée avant toute correction.');
+
                 return;
             }
 
             if ((int) $this->entite_id !== (int) $exercice->entite_id) {
                 $this->addError('entite_id', 'L\'entité d\'un exercice existant ne peut pas être modifiée.');
+
                 return;
             }
         }
@@ -100,9 +102,9 @@ class ExerciceComptableForm extends Component
         $this->statut = 'OUVERT';
 
         // Add conditional unique validation
-        $this->rules['annee'] = $this->exercice_id 
-            ? 'required|integer|min:2000|max:2100|unique:exercices_comptables,annee,' . $this->exercice_id . ',id,entite_id,' . $this->entite_id
-            : 'required|integer|min:2000|max:2100|unique:exercices_comptables,annee,NULL,id,entite_id,' . $this->entite_id;
+        $this->rules['annee'] = $this->exercice_id
+            ? 'required|integer|min:2000|max:2100|unique:exercices_comptables,annee,'.$this->exercice_id.',id,entite_id,'.$this->entite_id
+            : 'required|integer|min:2000|max:2100|unique:exercices_comptables,annee,NULL,id,entite_id,'.$this->entite_id;
 
         $this->validate();
 
@@ -131,8 +133,8 @@ class ExerciceComptableForm extends Component
     public function updatedAnnee($value): void
     {
         if ($value && is_numeric($value)) {
-            $this->date_debut = $value . '-01-01';
-            $this->date_fin = $value . '-12-31';
+            $this->date_debut = $value.'-01-01';
+            $this->date_fin = $value.'-12-31';
         }
     }
 

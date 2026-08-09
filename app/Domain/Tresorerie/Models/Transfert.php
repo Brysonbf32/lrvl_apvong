@@ -12,12 +12,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Transfert extends Model
 {
-    use SoftDeletes;
     use HasAutoReference;
+    use SoftDeletes;
 
     protected $table = 'transferts';
 
     protected string $referenceEntity = 'transfert';
+
     protected string $referenceColumn = 'reference';
 
     protected $appends = ['source_nom', 'destination_nom', 'type_transfert_label'];
@@ -108,9 +109,9 @@ class Transfert extends Model
     public function sourceLabel(): string
     {
         return match (true) {
-            (bool) $this->financial_account_source_id => ($this->financialAccountSource?->displayName() ?? 'Compte #' . $this->financial_account_source_id),
-            (bool) $this->caisse_source_id => ($this->caisseSource?->nom ?? 'Caisse #' . $this->caisse_source_id),
-            (bool) $this->banque_source_id => ($this->banqueSource?->nom_banque ?? 'Banque #' . $this->banque_source_id),
+            (bool) $this->financial_account_source_id => ($this->financialAccountSource?->displayName() ?? 'Compte #'.$this->financial_account_source_id),
+            (bool) $this->caisse_source_id => ($this->caisseSource?->nom ?? 'Caisse #'.$this->caisse_source_id),
+            (bool) $this->banque_source_id => ($this->banqueSource?->nom_banque ?? 'Banque #'.$this->banque_source_id),
             default => '—',
         };
     }
@@ -118,9 +119,9 @@ class Transfert extends Model
     public function destLabel(): string
     {
         return match (true) {
-            (bool) $this->financial_account_dest_id => ($this->financialAccountDest?->displayName() ?? 'Compte #' . $this->financial_account_dest_id),
-            (bool) $this->caisse_dest_id => ($this->caisseDest?->nom ?? 'Caisse #' . $this->caisse_dest_id),
-            (bool) $this->banque_dest_id => ($this->banqueDest?->nom_banque ?? 'Banque #' . $this->banque_dest_id),
+            (bool) $this->financial_account_dest_id => ($this->financialAccountDest?->displayName() ?? 'Compte #'.$this->financial_account_dest_id),
+            (bool) $this->caisse_dest_id => ($this->caisseDest?->nom ?? 'Caisse #'.$this->caisse_dest_id),
+            (bool) $this->banque_dest_id => ($this->banqueDest?->nom_banque ?? 'Banque #'.$this->banque_dest_id),
             default => '—',
         };
     }
@@ -159,10 +160,10 @@ class Transfert extends Model
     protected static function booted(): void
     {
         static::creating(function (self $transfert) {
-            if (!$transfert->date_transfert) {
+            if (! $transfert->date_transfert) {
                 $transfert->date_transfert = now();
             }
-            if (!$transfert->heure_transfert) {
+            if (! $transfert->heure_transfert) {
                 $transfert->heure_transfert = now()->format('H:i:s');
             }
         });

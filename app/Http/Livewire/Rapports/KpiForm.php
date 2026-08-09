@@ -91,6 +91,7 @@ class KpiForm extends Component
     public function render()
     {
         $modules = Kpi::select('module')->distinct()->orderBy('module')->pluck('module');
+
         return view('livewire.rapports.kpi-form', compact('modules'));
     }
 }

@@ -40,9 +40,7 @@ class AnomalieList extends Component
     }
 
     #[On('anomalie-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function delete($id): void
     {
@@ -58,7 +56,7 @@ class AnomalieList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('description', 'like', '%' . $this->search . '%');
+                $q->where('description', 'like', '%'.$this->search.'%');
             });
         }
 

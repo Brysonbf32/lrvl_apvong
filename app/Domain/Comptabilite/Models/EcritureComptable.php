@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domain\Comptabilite\Models;
 
+use App\Domain\Immobilisations\Models\CategorieImmobilisation;
+use App\Domain\Immobilisations\Models\Immobilisation;
+use App\Domain\RH\Models\Employe;
+use App\Domain\Tresorerie\Models\ActiviteAgr;
+use App\Domain\Tresorerie\Models\MouvementTresorerie;
+use App\Domain\Tresorerie\Models\TrancheFinancement;
+use App\Domain\Tresorerie\Models\TransactionAgr;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -112,32 +119,32 @@ class EcritureComptable extends Model
 
     public function getSourceDocumentAttribute(): string
     {
-        if (!$this->source_type || !$this->source_id) {
+        if (! $this->source_type || ! $this->source_id) {
             return '—';
         }
 
         $model = $this->resolveSourceModel($this->source_type);
 
-        return $model ? (string) $model : '#' . $this->source_id;
+        return $model ? (string) $model : '#'.$this->source_id;
     }
 
     protected function resolveSourceModel(string $sourceType): ?Model
     {
         $map = [
-            'mouvement_tresorerie' => \App\Domain\Tresorerie\Models\MouvementTresorerie::class,
-            'tranche_financement' => \App\Domain\Tresorerie\Models\TrancheFinancement::class,
-            'activite_agr' => \App\Domain\Tresorerie\Models\ActiviteAgr::class,
-            'transaction_agr' => \App\Domain\Tresorerie\Models\TransactionAgr::class,
-            'immobilisation' => \App\Domain\Immobilisations\Models\Immobilisation::class,
-            'categorie_immobilisation' => \App\Domain\Immobilisations\Models\CategorieImmobilisation::class,
-            'budget' => \App\Domain\Comptabilite\Models\Budget::class,
-            'employe' => \App\Domain\RH\Models\Employe::class,
+            'mouvement_tresorerie' => MouvementTresorerie::class,
+            'tranche_financement' => TrancheFinancement::class,
+            'activite_agr' => ActiviteAgr::class,
+            'transaction_agr' => TransactionAgr::class,
+            'immobilisation' => Immobilisation::class,
+            'categorie_immobilisation' => CategorieImmobilisation::class,
+            'budget' => Budget::class,
+            'employe' => Employe::class,
             'ecriture_comptable' => EcritureComptable::class,
         ];
 
         $class = $map[$sourceType] ?? null;
 
-        if (!$class || !class_exists($class)) {
+        if (! $class || ! class_exists($class)) {
             return null;
         }
 

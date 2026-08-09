@@ -94,6 +94,7 @@ class ControleForm extends Component
     {
         $missions = MissionAudit::orderBy('titre')->get();
         $controleurs = User::orderBy('nom')->get();
+
         return view('livewire.audit.controle-form', compact('missions', 'controleurs'));
     }
 }

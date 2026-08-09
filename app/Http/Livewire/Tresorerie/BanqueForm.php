@@ -2,6 +2,8 @@
 
 namespace App\Http\Livewire\Tresorerie;
 
+use App\Domain\Core\Models\Devise;
+use App\Domain\RH\Models\Employe;
 use App\Domain\Tresorerie\Models\Banque;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -104,8 +106,8 @@ class BanqueForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.banque-form', [
-            'responsables' => \App\Domain\RH\Models\Employe::orderBy('nom')->get(),
-            'devises' => \App\Domain\Core\Models\Devise::orderBy('code')->get(),
+            'responsables' => Employe::orderBy('nom')->get(),
+            'devises' => Devise::orderBy('code')->get(),
         ]);
     }
 }

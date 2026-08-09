@@ -3,9 +3,12 @@
 namespace App\Http\Livewire\Tresorerie;
 
 use App\Domain\Tresorerie\Enums\SourceModule;
-use App\Domain\Tresorerie\Models\FinancialAccount;
+use App\Domain\Tresorerie\Models\Banque;
+use App\Domain\Tresorerie\Models\Caisse;
 use App\Domain\Tresorerie\Models\Financement;
+use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Domain\Tresorerie\Models\MouvementTresorerie;
+use App\Models\User;
 use App\Services\TreasuryService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -19,20 +22,35 @@ class MouvementTresorerieList extends Component
     use WithPagination;
 
     public string $search = '';
+
     public string $selectedType = '';
+
     public string $selectedStatut = '';
+
     public string $selectedSource = '';
+
     public ?int $compteFilterId = null;
+
     public ?int $banqueFilterId = null;
+
     public ?int $caisseFilterId = null;
+
     public ?int $projectFilterId = null;
+
     public ?int $userFilterId = null;
+
     public string $montantMin = '';
+
     public string $montantMax = '';
+
     public string $dateFrom = '';
+
     public string $dateTo = '';
+
     public string $sort = 'date_desc';
+
     public int $perPage = 15;
+
     public bool $afficherFiltresAvances = false;
 
     public array $visibleColumns = ['date', 'type', 'reference', 'tiers', 'compte', 'montant', 'statut'];
@@ -40,10 +58,15 @@ class MouvementTresorerieList extends Component
     public array $selected = [];
 
     public ?int $viewMouvementId = null;
+
     public bool $showDetail = false;
+
     public ?int $historiqueMouvementId = null;
+
     public bool $showHistorique = false;
+
     public ?int $ecrituresMouvementId = null;
+
     public bool $showEcritures = false;
 
     protected $queryString = [
@@ -62,21 +85,80 @@ class MouvementTresorerieList extends Component
         };
     }
 
-    public function updatingSearch(): void { $this->resetPage(); }
-    public function updatingSelectedType(): void { $this->resetPage(); }
-    public function updatingSelectedStatut(): void { $this->resetPage(); }
-    public function updatingSelectedSource(): void { $this->resetPage(); }
-    public function updatingCompteFilterId(): void { $this->resetPage(); }
-    public function updatingBanqueFilterId(): void { $this->resetPage(); }
-    public function updatingCaisseFilterId(): void { $this->resetPage(); }
-    public function updatingProjectFilterId(): void { $this->resetPage(); }
-    public function updatingUserFilterId(): void { $this->resetPage(); }
-    public function updatingMontantMin(): void { $this->resetPage(); }
-    public function updatingMontantMax(): void { $this->resetPage(); }
-    public function updatingDateFrom(): void { $this->resetPage(); }
-    public function updatingDateTo(): void { $this->resetPage(); }
-    public function updatingSort(): void { $this->resetPage(); }
-    public function updatedPerPage(): void { $this->resetPage(); }
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingSelectedType(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingSelectedStatut(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingSelectedSource(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingCompteFilterId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingBanqueFilterId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingCaisseFilterId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingProjectFilterId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingUserFilterId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingMontantMin(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingMontantMax(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingDateFrom(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingDateTo(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingSort(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedPerPage(): void
+    {
+        $this->resetPage();
+    }
 
     public function setType(string $type): void
     {
@@ -105,7 +187,7 @@ class MouvementTresorerieList extends Component
 
     public function basculerFiltresAvances(): void
     {
-        $this->afficherFiltresAvances = !$this->afficherFiltresAvances;
+        $this->afficherFiltresAvances = ! $this->afficherFiltresAvances;
     }
 
     // ===== TRI & COLONNES =====
@@ -130,19 +212,28 @@ class MouvementTresorerieList extends Component
     public function sortBy(string $colonne): void
     {
         $prefix = $this->colonnes()[$colonne]['sortPrefix'] ?? null;
-        if (!$prefix) return;
+        if (! $prefix) {
+            return;
+        }
 
         $direction = str_ends_with($this->sort, '_asc') ? 'asc' : 'desc';
-        $this->sort = $prefix . '_' . ($direction === 'desc' ? 'asc' : 'desc');
+        $this->sort = $prefix.'_'.($direction === 'desc' ? 'asc' : 'desc');
         $this->resetPage();
     }
 
     public function indicationTri(string $colonne): string
     {
         $prefix = $this->colonnes()[$colonne]['sortPrefix'] ?? null;
-        if (!$prefix) return '';
-        if ($this->sort === $prefix . '_asc') return 'asc';
-        if ($this->sort === $prefix . '_desc') return 'desc';
+        if (! $prefix) {
+            return '';
+        }
+        if ($this->sort === $prefix.'_asc') {
+            return 'asc';
+        }
+        if ($this->sort === $prefix.'_desc') {
+            return 'desc';
+        }
+
         return '';
     }
 
@@ -181,24 +272,28 @@ class MouvementTresorerieList extends Component
 
     public function bulkValider(): void
     {
-        if (!$this->selected) return;
+        if (! $this->selected) {
+            return;
+        }
 
         $count = MouvementTresorerie::whereIn('id', $this->selected)
             ->where('statut', '!=', 'valide')
             ->update(['statut' => 'valide', 'valide_par' => auth()->id(), 'updated_at' => now()]);
 
         $this->selected = [];
-        $this->dispatch('notify', type: 'success', message: $count . ' mouvement(s) validé(s).');
+        $this->dispatch('notify', type: 'success', message: $count.' mouvement(s) validé(s).');
     }
 
     public function bulkSupprimer(): void
     {
-        if (!$this->selected) return;
+        if (! $this->selected) {
+            return;
+        }
 
         $count = MouvementTresorerie::whereIn('id', $this->selected)->count();
         MouvementTresorerie::whereIn('id', $this->selected)->delete();
         $this->selected = [];
-        $this->dispatch('notify', type: 'success', message: $count . ' mouvement(s) supprimé(s).');
+        $this->dispatch('notify', type: 'success', message: $count.' mouvement(s) supprimé(s).');
     }
 
     // ===== MODALES =====
@@ -336,13 +431,13 @@ class MouvementTresorerieList extends Component
     #[Computed]
     public function caisses()
     {
-        return \App\Domain\Tresorerie\Models\Caisse::where('statut', 'ACTIVE')->orderBy('nom')->get();
+        return Caisse::where('statut', 'ACTIVE')->orderBy('nom')->get();
     }
 
     #[Computed]
     public function banques()
     {
-        return \App\Domain\Tresorerie\Models\Banque::where('statut', 'ACTIVE')->orderBy('nom_banque')->get();
+        return Banque::where('statut', 'ACTIVE')->orderBy('nom_banque')->get();
     }
 
     #[Computed]
@@ -354,7 +449,7 @@ class MouvementTresorerieList extends Component
     #[Computed]
     public function users()
     {
-        return \App\Models\User::orderBy('nom')->get();
+        return User::orderBy('nom')->get();
     }
 
     // ===== REQUÊTES =====
@@ -408,7 +503,7 @@ class MouvementTresorerieList extends Component
             ->selectRaw("DATE_FORMAT(date_mouvement, '%Y-%m') as ym, type_mouvement, SUM(montant) as total")
             ->groupBy('ym', 'type_mouvement')
             ->get()
-            ->keyBy(fn ($r) => $r->ym . '|' . $r->type_mouvement);
+            ->keyBy(fn ($r) => $r->ym.'|'.$r->type_mouvement);
 
         $labels = [];
         $entrees = [];
@@ -417,8 +512,8 @@ class MouvementTresorerieList extends Component
             $start = $debut->copy()->addMonths($i);
             $labels[] = $start->translatedFormat('M Y');
             $cle = $start->format('Y-m');
-            $entrees[] = (float) ($data->get($cle . '|' . MouvementTresorerie::TYPE_ENCASHMENT)?->total ?? 0);
-            $sorties[] = (float) ($data->get($cle . '|' . MouvementTresorerie::TYPE_DISBURSEMENT)?->total ?? 0);
+            $entrees[] = (float) ($data->get($cle.'|'.MouvementTresorerie::TYPE_ENCASHMENT)?->total ?? 0);
+            $sorties[] = (float) ($data->get($cle.'|'.MouvementTresorerie::TYPE_DISBURSEMENT)?->total ?? 0);
         }
 
         return ['labels' => $labels, 'entrees' => $entrees, 'sorties' => $sorties];
@@ -437,7 +532,7 @@ class MouvementTresorerieList extends Component
             foreach ($rows as $row) {
                 $src = FinancialAccount::find($row->financial_account_id)?->displayName() ?? $row->financial_account_id;
                 $dst = FinancialAccount::find($row->financial_account_dest_id)?->displayName() ?? $row->financial_account_dest_id;
-                $labels[] = mb_substr($src, 0, 12) . ' → ' . mb_substr($dst, 0, 12);
+                $labels[] = mb_substr($src, 0, 12).' → '.mb_substr($dst, 0, 12);
                 $data[] = (float) $row->total;
             }
 

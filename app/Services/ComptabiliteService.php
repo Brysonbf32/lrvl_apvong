@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Domain\Comptabilite\Models\EcritureComptable;
-use App\Domain\Comptabilite\Models\ExerciceComptable;
 use App\Domain\Comptabilite\Models\LigneEcriture;
 use App\Domain\Comptabilite\Models\PlanComptable;
+use App\Domain\RH\Models\Employe;
+use App\Domain\Tresorerie\Models\Bailleur;
 use Illuminate\Support\Collection;
 
 /**
@@ -52,6 +53,7 @@ class ComptabiliteService
     public function lignes(?int $exerciceId = null, ?string $from = null, ?string $to = null): Collection
     {
         $entiteId = $this->entiteId();
+
         return LigneEcriture::query()
             ->join('ecritures_comptables', 'lignes_ecritures.ecriture_id', '=', 'ecritures_comptables.id')
             ->join('journaux', 'journaux.id', '=', 'ecritures_comptables.journal_id')
@@ -123,15 +125,15 @@ class ComptabiliteService
 
         return PlanComptable::when($entiteId, fn ($q) => $q->where('entite_id', $entiteId))
             ->orderBy('code')->get()->map(function (PlanComptable $compte) use ($soldes) {
-            $s = $soldes[$compte->id] ?? ['debit' => 0.0, 'credit' => 0.0, 'solde' => 0.0];
+                $s = $soldes[$compte->id] ?? ['debit' => 0.0, 'credit' => 0.0, 'solde' => 0.0];
 
-            return [
-                'compte' => $compte,
-                'debit' => $s['debit'],
-                'credit' => $s['credit'],
-                'solde' => $s['solde'],
-            ];
-        });
+                return [
+                    'compte' => $compte,
+                    'debit' => $s['debit'],
+                    'credit' => $s['credit'],
+                    'solde' => $s['solde'],
+                ];
+            });
     }
 
     /**
@@ -142,7 +144,7 @@ class ComptabiliteService
         $lignes = $this->lignes($exerciceId, $from, $to)
             ->filter(fn ($l) => $l->compte && str_starts_with($l->compte->code, $compteCollectif));
 
-        return $lignes->groupBy(fn ($l) => $l->tiers_type ? ($l->tiers_type . '#' . $l->tiers_id) : 'général')
+        return $lignes->groupBy(fn ($l) => $l->tiers_type ? ($l->tiers_type.'#'.$l->tiers_id) : 'général')
             ->map(function (Collection $group) use ($compteCollectif) {
                 $first = $group->first();
                 $debit = (float) $group->sum('debit');
@@ -170,7 +172,7 @@ class ComptabiliteService
 
         $compte = PlanComptable::when($this->entiteId(), fn ($q, $entiteId) => $q->where('entite_id', $entiteId))
             ->find($compteId);
-        $normalDebit = !$compte || in_array($compte->classe, ['2', '3', '5'], true);
+        $normalDebit = ! $compte || in_array($compte->classe, ['2', '3', '5'], true);
 
         $solde = 0.0;
         $result = $lignes->map(function ($ligne) use (&$solde, $normalDebit) {
@@ -297,7 +299,7 @@ class ComptabiliteService
         $solde = $soldes[$compteId]['solde'] ?? 0.0;
         $compte = $this->compte($compteId);
 
-        if (!$compte) {
+        if (! $compte) {
             return 0.0;
         }
 
@@ -332,24 +334,24 @@ class ComptabiliteService
 
     private function tiersLabel(?string $type, $id): string
     {
-        if (!$type || !$id) {
+        if (! $type || ! $id) {
             return 'Compte général';
         }
 
         $map = [
-            'fournisseur' => \App\Domain\Tresorerie\Models\Bailleur::class,
-            'client' => \App\Domain\Tresorerie\Models\Bailleur::class,
-            'employe' => \App\Domain\RH\Models\Employe::class,
+            'fournisseur' => Bailleur::class,
+            'client' => Bailleur::class,
+            'employe' => Employe::class,
         ];
 
         $class = $map[$type] ?? null;
         if ($class && class_exists($class)) {
             $model = $class::find($id);
             if ($model) {
-                return $model->nom ?? $model->libelle ?? ($model->prenom . ' ' . $model->nom) ?? ('#' . $id);
+                return $model->nom ?? $model->libelle ?? ($model->prenom.' '.$model->nom) ?? ('#'.$id);
             }
         }
 
-        return 'Tiers #' . $id;
+        return 'Tiers #'.$id;
     }
 }

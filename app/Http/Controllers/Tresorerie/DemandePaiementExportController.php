@@ -8,7 +8,9 @@ use App\Domain\Tresorerie\Models\DemandePaiement;
 use App\Models\AuditTrail;
 use App\Services\DocumentPdfService;
 use App\Services\ExportExcelService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DemandePaiementExportController
@@ -41,7 +43,7 @@ class DemandePaiementExportController
                 'audit' => $audit,
                 'etapes' => $this->etapesWorkflow($demande),
             ],
-            ['filename' => sprintf('Fiche-%s.pdf', $demande->reference ?? 'DP-' . $demande->id)],
+            ['filename' => sprintf('Fiche-%s.pdf', $demande->reference ?? 'DP-'.$demande->id)],
         );
     }
 
@@ -68,13 +70,13 @@ class DemandePaiementExportController
                 'totaux' => $totaux,
                 'filtres' => $this->resumeFiltres($filtres),
                 'document' => [
-                    'reference' => 'DP-LISTE-' . now()->format('Ymd-His'),
+                    'reference' => 'DP-LISTE-'.now()->format('Ymd-His'),
                     'type' => 'liste_demandes_paiement',
                 ],
             ],
             [
                 'orientation' => 'landscape',
-                'filename' => 'demandes-paiement-' . now()->format('Y-m-d') . '.pdf',
+                'filename' => 'demandes-paiement-'.now()->format('Y-m-d').'.pdf',
             ],
         );
     }
@@ -102,7 +104,7 @@ class DemandePaiementExportController
 
         $rows = $demandes->map(function (DemandePaiement $d) {
             return [
-                $d->reference ?? ('DP-' . $d->id),
+                $d->reference ?? ('DP-'.$d->id),
                 $d->date_demande?->format('d/m/Y'),
                 $d->intitule,
                 DemandePaiement::typesPaiement()[$d->type_paiement] ?? $d->type_paiement,
@@ -111,7 +113,7 @@ class DemandePaiementExportController
                 $d->projet?->intitule ?? '—',
                 (float) $d->montant,
                 $d->etapeWorkflow(),
-                $d->soumisPar ? (($d->soumisPar->prenom ?? '') . ' ' . ($d->soumisPar->nom ?? $d->soumisPar->name ?? '')) : '—',
+                $d->soumisPar ? (($d->soumisPar->prenom ?? '').' '.($d->soumisPar->nom ?? $d->soumisPar->name ?? '')) : '—',
             ];
         })->all();
 
@@ -119,14 +121,14 @@ class DemandePaiementExportController
             'Demandes de paiement',
             $headers,
             $rows,
-            'demandes-paiement-' . now()->format('Y-m-d-Hi'),
+            'demandes-paiement-'.now()->format('Y-m-d-Hi'),
         );
     }
 
     /**
      * Requête filtrée + filtres résolus depuis la requête HTTP.
      *
-     * @return array{0: \Illuminate\Database\Eloquent\Builder, 1: array}
+     * @return array{0: Builder, 1: array}
      */
     private function requeteFiltree(Request $request): array
     {
@@ -143,16 +145,26 @@ class DemandePaiementExportController
 
         if ($filtres['search']) {
             $query->where(function ($q) use ($filtres) {
-                $q->where('reference', 'like', '%' . $filtres['search'] . '%')
-                  ->orWhere('intitule', 'like', '%' . $filtres['search'] . '%')
-                  ->orWhere('beneficiaire', 'like', '%' . $filtres['search'] . '%');
+                $q->where('reference', 'like', '%'.$filtres['search'].'%')
+                    ->orWhere('intitule', 'like', '%'.$filtres['search'].'%')
+                    ->orWhere('beneficiaire', 'like', '%'.$filtres['search'].'%');
             });
         }
-        if ($filtres['selectedStatut']) $query->where('statut', $filtres['selectedStatut']);
-        if ($filtres['selectedType']) $query->where('type_paiement', $filtres['selectedType']);
-        if ($filtres['dateFrom']) $query->whereDate('date_demande', '>=', $filtres['dateFrom']);
-        if ($filtres['dateTo']) $query->whereDate('date_demande', '<=', $filtres['dateTo']);
-        if ($filtres['ids']) $query->whereIn('demandes_paiement.id', $filtres['ids']);
+        if ($filtres['selectedStatut']) {
+            $query->where('statut', $filtres['selectedStatut']);
+        }
+        if ($filtres['selectedType']) {
+            $query->where('type_paiement', $filtres['selectedType']);
+        }
+        if ($filtres['dateFrom']) {
+            $query->whereDate('date_demande', '>=', $filtres['dateFrom']);
+        }
+        if ($filtres['dateTo']) {
+            $query->whereDate('date_demande', '<=', $filtres['dateTo']);
+        }
+        if ($filtres['ids']) {
+            $query->whereIn('demandes_paiement.id', $filtres['ids']);
+        }
 
         $query->orderByDesc('date_demande')->orderByDesc('demandes_paiement.id');
 
@@ -166,18 +178,18 @@ class DemandePaiementExportController
     {
         $parts = [];
 
-        if (!empty($filtres['selectedStatut'])) {
-            $parts[] = 'Statut : ' . $filtres['selectedStatut'];
+        if (! empty($filtres['selectedStatut'])) {
+            $parts[] = 'Statut : '.$filtres['selectedStatut'];
         }
-        if (!empty($filtres['selectedType'])) {
-            $parts[] = 'Type : ' . (DemandePaiement::typesPaiement()[$filtres['selectedType']] ?? $filtres['selectedType']);
+        if (! empty($filtres['selectedType'])) {
+            $parts[] = 'Type : '.(DemandePaiement::typesPaiement()[$filtres['selectedType']] ?? $filtres['selectedType']);
         }
-        if (!empty($filtres['dateFrom']) && !empty($filtres['dateTo'])) {
-            $parts[] = 'Du ' . $filtres['dateFrom'] . ' au ' . $filtres['dateTo'];
-        } elseif (!empty($filtres['dateFrom'])) {
-            $parts[] = 'À partir du ' . $filtres['dateFrom'];
-        } elseif (!empty($filtres['dateTo'])) {
-            $parts[] = 'Jusqu\'au ' . $filtres['dateTo'];
+        if (! empty($filtres['dateFrom']) && ! empty($filtres['dateTo'])) {
+            $parts[] = 'Du '.$filtres['dateFrom'].' au '.$filtres['dateTo'];
+        } elseif (! empty($filtres['dateFrom'])) {
+            $parts[] = 'À partir du '.$filtres['dateFrom'];
+        } elseif (! empty($filtres['dateTo'])) {
+            $parts[] = 'Jusqu\'au '.$filtres['dateTo'];
         }
 
         return $parts ? implode(' · ', $parts) : 'Toutes les demandes';
@@ -191,7 +203,7 @@ class DemandePaiementExportController
             ->orderBy('created_at')
             ->get()
             ->pluck('created_at', 'valeur_apres.statut')
-            ->map(fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d) : null)
+            ->map(fn ($d) => $d ? Carbon::parse($d) : null)
             ->all();
 
         $steps = [

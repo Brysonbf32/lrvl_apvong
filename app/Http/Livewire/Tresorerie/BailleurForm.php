@@ -95,7 +95,7 @@ class BailleurForm extends Component
         if ($this->bailleur_id) {
             $bailleur = Bailleur::findOrFail($this->bailleur_id);
             $rules = $this->rules;
-            $rules['code'] = 'required|string|max:20|unique:bailleurs,code,' . $this->bailleur_id;
+            $rules['code'] = 'required|string|max:20|unique:bailleurs,code,'.$this->bailleur_id;
             $this->validate($rules);
 
             $bailleur->update($data);

@@ -18,13 +18,14 @@ class HandleAssetDepreciated
         $this->postingEngine->process([
             'module' => 'IMMOBILISATION',
             'action' => 'AMORTISSEMENT',
-            'description' => 'Amortissement: ' . $event->description,
+            'description' => 'Amortissement: '.$event->description,
             'montant' => $event->amount,
             'date_operation' => $event->date,
             'source_type' => 'depreciation',
             'source_id' => $event->assetId,
             'user_id' => $event->userId,
             'posting_rule_code' => 'IMMO_AMORTISSEMENT',
+            'meta_data' => ['period' => $event->period],
             'skip_cash_update' => true,
             'skip_cash_tracking' => true,
         ]);

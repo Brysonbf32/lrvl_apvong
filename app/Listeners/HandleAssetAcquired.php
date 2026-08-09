@@ -18,7 +18,7 @@ class HandleAssetAcquired
         $this->postingEngine->process([
             'module' => 'IMMOBILISATION',
             'action' => 'ACQUISITION',
-            'description' => 'Acquisition: ' . $event->description,
+            'description' => 'Acquisition: '.$event->description,
             'montant' => $event->acquisitionCost,
             'date_operation' => $event->date,
             'source_type' => 'asset',

@@ -19,7 +19,7 @@ class Account extends Model
 
     public function type(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\AccountType::class, 'account_type_id');
+        return $this->belongsTo(AccountType::class, 'account_type_id');
     }
 
     public function isBank(): bool

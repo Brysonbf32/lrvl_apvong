@@ -9,12 +9,27 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Departement extends Model
 {
+    public const STATUTS = ['ACTIF', 'INACTIF'];
+
     protected $table = 'departements';
 
     protected $fillable = [
         'entite_id',
+        'code',
         'nom',
+        'description',
         'responsable_id',
+        'email',
+        'telephone',
+        'localisation',
+        'budget_annuel',
+        'date_creation',
+        'statut',
+    ];
+
+    protected $casts = [
+        'budget_annuel' => 'decimal:2',
+        'date_creation' => 'date',
     ];
 
     public function entite(): BelongsTo
@@ -25,6 +40,11 @@ class Departement extends Model
     public function responsable(): BelongsTo
     {
         return $this->belongsTo(Employe::class, 'responsable_id');
+    }
+
+    public function chef(): BelongsTo
+    {
+        return $this->responsable();
     }
 
     public function postes(): HasMany

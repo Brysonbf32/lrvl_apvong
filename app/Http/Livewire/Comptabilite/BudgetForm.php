@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Comptabilite;
 use App\Domain\Comptabilite\Models\Budget;
 use App\Domain\Comptabilite\Models\ExerciceComptable;
 use App\Domain\Comptabilite\Models\PlanComptable;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -82,16 +83,18 @@ class BudgetForm extends Component
         $this->validate();
 
         $exercice = ExerciceComptable::where('entite_id', $user->entite_id)->find($this->exercice_id);
-        if (!$exercice) {
+        if (! $exercice) {
             $this->addError('exercice_id', 'L\'exercice doit appartenir à votre entité.');
+
             return;
         }
 
         $compte = PlanComptable::where('entite_id', $user->entite_id)
             ->where('is_active', true)
             ->find($this->compte_id);
-        if (!$compte) {
+        if (! $compte) {
             $this->addError('compte_id', 'Le compte doit être actif et appartenir à votre entité.');
+
             return;
         }
 
@@ -128,7 +131,7 @@ class BudgetForm extends Component
         ]);
     }
 
-    private function queryForEntite(int $entiteId): \Illuminate\Database\Eloquent\Builder
+    private function queryForEntite(int $entiteId): Builder
     {
         return Budget::query()
             ->whereHas('exercice', fn ($exercice) => $exercice->where('entite_id', $entiteId))

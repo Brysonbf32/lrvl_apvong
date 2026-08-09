@@ -9,6 +9,7 @@ use App\Models\Document;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class BulletinPaie extends Model
 {
@@ -52,10 +53,15 @@ class BulletinPaie extends Model
         return $this->hasMany(LigneBulletin::class, 'bulletin_id');
     }
 
+    public function paiement(): HasOne
+    {
+        return $this->hasOne(PaiementSalaire::class, 'bulletin_id');
+    }
+
     protected static function booted(): void
     {
         static::creating(function (self $bulletin) {
-            if (!$bulletin->date_generation) {
+            if (! $bulletin->date_generation) {
                 $bulletin->date_generation = now();
             }
         });

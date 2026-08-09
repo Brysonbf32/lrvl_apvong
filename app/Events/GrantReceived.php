@@ -13,10 +13,10 @@ class GrantReceived
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public function __construct(
-        public readonly float  $amount,
+        public readonly float $amount,
         public readonly string $description,
-        public readonly int    $grantId,
+        public readonly int $grantId,
         public readonly string $date,
-        public readonly ?int   $userId = null,
+        public readonly ?int $userId = null,
     ) {}
 }

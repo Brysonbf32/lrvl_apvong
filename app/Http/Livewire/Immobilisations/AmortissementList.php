@@ -1,10 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Livewire\Immobilisations;
 
 use App\Domain\Immobilisations\Models\Amortissement;
 use App\Domain\Immobilisations\Models\Immobilisation;
-use App\Domain\Comptabilite\Models\ExerciceComptable;
+use App\Services\DepreciationService;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -17,9 +20,9 @@ class AmortissementList extends Component
 
     public string $selectedImmobilisation = '';
 
-    public string $selectedExercice = '';
+    public string $selectedAnnee = '';
 
-    protected $queryString = ['search', 'selectedImmobilisation', 'selectedExercice'];
+    protected $queryString = ['search', 'selectedImmobilisation', 'selectedAnnee'];
 
     public function updatingSearch(): void
     {
@@ -31,36 +34,67 @@ class AmortissementList extends Component
         $this->resetPage();
     }
 
-    public function updatingSelectedExercice(): void
+    public function updatingSelectedAnnee(): void
     {
         $this->resetPage();
     }
 
-    public function filter(): void
-    {
-        $this->resetPage();
-    }
-
-    #[On('amortissement-saved')]
+    #[On('immobilisation-saved')]
+    #[On('immobilisation-refresh')]
     public function refreshList(): void
     {
+        unset($this->stats);
     }
 
-    public function delete($id): void
+    public function regenererCalendrier(int $id): void
     {
-        $amortissement = Amortissement::findOrFail($id);
-        $amortissement->delete();
+        $this->authorize('immobilisation.amortissement.calculer');
 
-        $this->dispatch('notify', type: 'success', message: 'Amortissement supprimé avec succès.');
+        $immo = Immobilisation::findOrFail($id);
+        app(DepreciationService::class)->genererCalendrier($immo->fresh());
+        unset($this->stats);
+        $this->dispatch('notify', type: 'success', message: 'Calendrier de « '.$immo->designation.' » régénéré.');
+    }
+
+    #[Computed(persist: false)]
+    public function stats(): array
+    {
+        $totalCumule = (float) Amortissement::where('statut', '!=', 'ARRETE')->sum('amortissement_cumule');
+
+        $immobilisations = Immobilisation::query()
+            ->withSum('amortissements as cumul', 'amortissement_periode')
+            ->withMax('amortissements as derniere_periode', 'periode')
+            ->get();
+
+        $vnc = 0.0;
+        foreach ($immobilisations as $immo) {
+            if (in_array($immo->statut, ['CEDE', 'MIS_AU_REBUT'], true)) {
+                continue;
+            }
+            $vnc += max(0, $immo->baseAmortissable() - (float) ($immo->cumul ?? 0));
+        }
+
+        $mensuelTotal = (float) Amortissement::query()
+            ->where('annee', now()->year)
+            ->where('mois', now()->month)
+            ->sum('amortissement_periode');
+
+        return [
+            'total_cumule' => $totalCumule,
+            'vnc_globale' => $vnc,
+            'mensuel_periode' => $mensuelTotal,
+            'materiels_amortis' => $immobilisations->count(),
+        ];
     }
 
     public function render()
     {
-        $query = Amortissement::query()->with(['immobilisation', 'exercice']);
+        $query = Amortissement::query()->with(['immobilisation.categorie']);
 
         if ($this->search) {
             $query->whereHas('immobilisation', function ($q) {
-                $q->where('designation', 'like', '%' . $this->search . '%');
+                $q->where('designation', 'like', '%'.$this->search.'%')
+                    ->orWhere('code_qr', 'like', '%'.$this->search.'%');
             });
         }
 
@@ -68,15 +102,14 @@ class AmortissementList extends Component
             $query->where('immobilisation_id', $this->selectedImmobilisation);
         }
 
-        if ($this->selectedExercice) {
-            $query->where('exercice_id', $this->selectedExercice);
+        if ($this->selectedAnnee) {
+            $query->where('annee', $this->selectedAnnee);
         }
 
-        $amortissements = $query->orderBy('created_at', 'desc')->paginate(10);
+        $amortissements = $query->orderByDesc('periode')->orderByDesc('immobilisation_id')->paginate(12);
         $immobilisations = Immobilisation::orderBy('designation')->get();
-        $exercices = ExerciceComptable::orderBy('annee', 'desc')->get();
+        $annees = Amortissement::query()->distinct()->orderByDesc('annee')->pluck('annee');
 
-        return view('livewire.immobilisations.amortissement-list', compact('amortissements', 'immobilisations', 'exercices'))
-            ->layout('layouts.erp');
+        return view('livewire.immobilisations.amortissement-list', compact('amortissements', 'immobilisations', 'annees'));
     }
 }

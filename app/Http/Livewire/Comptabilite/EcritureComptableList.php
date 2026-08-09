@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\EcritureComptable;
 use App\Domain\Comptabilite\Models\Journal;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -79,9 +80,7 @@ class EcritureComptableList extends Component
     }
 
     #[On('ecriture-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function showDetail($id): void
     {
@@ -101,6 +100,7 @@ class EcritureComptableList extends Component
 
         if ($ecriture->statut !== 'BROUILLON') {
             $this->dispatch('notify', type: 'error', message: 'Seule une écriture brouillon peut être annulée. Une écriture comptabilisée requiert une contre-passation.');
+
             return;
         }
 
@@ -134,7 +134,7 @@ class EcritureComptableList extends Component
 
         $ecritures = $this->query()->with(['journal', 'lignes'])->get();
 
-        $filename = 'ecritures-comptables-' . now()->format('Y-m-d-Hi') . '.csv';
+        $filename = 'ecritures-comptables-'.now()->format('Y-m-d-Hi').'.csv';
 
         return response()->streamDownload(function () use ($ecritures) {
             $handle = fopen('php://output', 'w');
@@ -187,10 +187,10 @@ class EcritureComptableList extends Component
 
         $url = route('comptabilite.ecritures.impression', $params);
 
-        $this->js("window.open('" . $url . "', '_blank', 'noopener')");
+        $this->js("window.open('".$url."', '_blank', 'noopener')");
     }
 
-    protected function query(): \Illuminate\Database\Eloquent\Builder
+    protected function query(): Builder
     {
         $user = auth()->user();
         abort_unless($user?->can('compabilite.ecriture.lister') && $user->entite_id, 403);
@@ -201,15 +201,15 @@ class EcritureComptableList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('numero_ecriture', 'like', '%' . $this->search . '%')
-                  ->orWhere('libelle', 'like', '%' . $this->search . '%')
-                  ->orWhere('reference_piece', 'like', '%' . $this->search . '%')
-                  ->orWhereHas('lignes', function ($l) {
-                      $l->whereHas('compte', function ($c) {
-                          $c->where('code', 'like', '%' . $this->search . '%')
-                            ->orWhere('libelle', 'like', '%' . $this->search . '%');
-                      });
-                  });
+                $q->where('numero_ecriture', 'like', '%'.$this->search.'%')
+                    ->orWhere('libelle', 'like', '%'.$this->search.'%')
+                    ->orWhere('reference_piece', 'like', '%'.$this->search.'%')
+                    ->orWhereHas('lignes', function ($l) {
+                        $l->whereHas('compte', function ($c) {
+                            $c->where('code', 'like', '%'.$this->search.'%')
+                                ->orWhere('libelle', 'like', '%'.$this->search.'%');
+                        });
+                    });
             });
         }
 

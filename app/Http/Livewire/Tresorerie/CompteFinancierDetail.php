@@ -68,8 +68,8 @@ class CompteFinancierDetail extends Component
             ->orWhere('financial_account_dest_id', $accountId))
             ->valides()
             ->selectRaw("source_module,
-                SUM(CASE WHEN type_mouvement = '" . MouvementTresorerie::TYPE_ENCASHMENT . "' OR (type_mouvement = '" . MouvementTresorerie::TYPE_TRANSFER . "' AND financial_account_dest_id = {$accountId}) THEN montant ELSE 0 END) as entrees,
-                SUM(CASE WHEN type_mouvement = '" . MouvementTresorerie::TYPE_DISBURSEMENT . "' OR (type_mouvement = '" . MouvementTresorerie::TYPE_TRANSFER . "' AND financial_account_id = {$accountId}) THEN montant ELSE 0 END) as sorties")
+                SUM(CASE WHEN type_mouvement = '".MouvementTresorerie::TYPE_ENCASHMENT."' OR (type_mouvement = '".MouvementTresorerie::TYPE_TRANSFER."' AND financial_account_dest_id = {$accountId}) THEN montant ELSE 0 END) as entrees,
+                SUM(CASE WHEN type_mouvement = '".MouvementTresorerie::TYPE_DISBURSEMENT."' OR (type_mouvement = '".MouvementTresorerie::TYPE_TRANSFER."' AND financial_account_id = {$accountId}) THEN montant ELSE 0 END) as sorties")
             ->groupBy('source_module')
             ->orderByDesc('entrees')
             ->get();
@@ -88,8 +88,8 @@ class CompteFinancierDetail extends Component
             ->where('enregistrement_id', $accountId)
             ->orWhere(function ($q) use ($accountId) {
                 $q->where('table_cible', 'mouvements_tresorerie')
-                  ->whereIn('enregistrement_id', MouvementTresorerie::where(fn ($q2) => $q2->where('financial_account_id', $accountId)
-                      ->orWhere('financial_account_dest_id', $accountId))->pluck('id'));
+                    ->whereIn('enregistrement_id', MouvementTresorerie::where(fn ($q2) => $q2->where('financial_account_id', $accountId)
+                        ->orWhere('financial_account_dest_id', $accountId))->pluck('id'));
             })
             ->with('user')
             ->orderByDesc('created_at')

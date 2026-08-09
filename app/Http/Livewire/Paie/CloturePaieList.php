@@ -33,9 +33,7 @@ class CloturePaieList extends Component
     }
 
     #[On('cloture-paie-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function delete($id): void
     {
@@ -50,7 +48,7 @@ class CloturePaieList extends Component
         $query = CloturePaie::query()->with('cloturePar');
 
         if ($this->search) {
-            $query->where('periode', 'like', '%' . $this->search . '%');
+            $query->where('periode', 'like', '%'.$this->search.'%');
         }
 
         if ($this->selectedStatut) {

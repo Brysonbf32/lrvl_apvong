@@ -2,34 +2,55 @@
 
 namespace App\Http\Livewire\Tresorerie;
 
+use App\Domain\RH\Models\Employe;
 use App\Domain\Tresorerie\Enums\SourceModule;
-use App\Domain\Tresorerie\Models\MouvementTresorerie;
+use App\Domain\Tresorerie\Models\Financement;
+use App\Domain\Tresorerie\Models\FinancialAccount;
+use App\Http\Livewire\Traits\HasBalance;
+use App\Http\Livewire\Traits\WithFinancialValidation;
+use App\Models\Account;
+use App\Services\ReferenceGeneratorService;
 use App\Services\TreasuryService;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Illuminate\Support\Facades\DB;
 
 class DecaissementForm extends Component
 {
-    use \App\Http\Livewire\Traits\HasBalance;
-    use \App\Http\Livewire\Traits\WithFinancialValidation;
+    use HasBalance;
+    use WithFinancialValidation;
 
     public ?int $mouvement_id = null;
+
     public ?int $financial_account_id = null;
+
     public string $date_mouvement = '';
+
     public string $montant = '';
+
     public string $tiers = '';
+
     public string $motif = '';
+
     public string $reference = '';
+
     public string $source_module = '';
+
     public string $reference_number = '';
+
     public ?int $project_id = null;
+
     public ?int $employee_id = null;
+
     public ?int $supplier_id = null;
+
     public ?int $account_id = null;
+
     public string $payment_method = '';
+
     public string $remarks = '';
+
     public bool $showModal = false;
 
     protected $rules = [
@@ -65,7 +86,7 @@ class DecaissementForm extends Component
     #[Computed(persist: false)]
     public function prochaineReference(): string
     {
-        return app(\App\Services\ReferenceGeneratorService::class)->preview('posting', 'TRESORERIE');
+        return app(ReferenceGeneratorService::class)->preview('posting', 'TRESORERIE');
     }
 
     #[Computed(persist: false)]
@@ -78,6 +99,7 @@ class DecaissementForm extends Component
     public function montantInsuffisant(): bool
     {
         $montant = (float) ($this->montant ?: 0);
+
         return $montant > 0 && $montant > $this->sourceSolde;
     }
 
@@ -120,16 +142,17 @@ class DecaissementForm extends Component
 
         if ($this->montantInsuffisant) {
             $this->dispatch('notify', type: 'error',
-                message: 'FONDS INSUFFISANTS - Opération bloquée. Solde disponible: ' . usd($this->sourceSolde) . ', Montant demandé: ' . usd((float) $this->montant));
+                message: 'FONDS INSUFFISANTS - Opération bloquée. Solde disponible: '.usd($this->sourceSolde).', Montant demandé: '.usd((float) $this->montant));
+
             return;
         }
 
         $this->demandeConfirmation(
             action: 'executerSave',
             title: 'Confirmer le décaissement',
-            message: "Décaissement de " . usd((float) $this->montant) . "\n" .
-                "Provenance : " . (SourceModule::tryFrom($this->source_module)?->label() ?? $this->source_module) .
-                ($this->tiers ? "\nBénéficiaire : " . $this->tiers : '') .
+            message: 'Décaissement de '.usd((float) $this->montant)."\n".
+                'Provenance : '.(SourceModule::tryFrom($this->source_module)?->label() ?? $this->source_module).
+                ($this->tiers ? "\nBénéficiaire : ".$this->tiers : '').
                 "\n\nCette opération créera :\n- un mouvement de trésorerie (solde avant/après)\n- une écriture comptable\n- une mise à jour du Grand Livre",
             type: 'danger',
         );
@@ -140,7 +163,7 @@ class DecaissementForm extends Component
         $this->validate();
         DB::transaction(function () use ($treasury) {
             // Référence de mouvement générée automatiquement (jamais saisie manuellement).
-            $reference = app(\App\Services\ReferenceGeneratorService::class)->next('posting', 'TRESORERIE');
+            $reference = app(ReferenceGeneratorService::class)->next('posting', 'TRESORERIE');
 
             $treasury->creerDecaissement(
                 module: SourceModule::tryFrom($this->source_module) ?? SourceModule::DIVERS_SORTIE,
@@ -166,10 +189,10 @@ class DecaissementForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.decaissement-form', [
-            'accounts' => \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
-            'comptes' => \App\Models\Account::orderBy('code')->get(),
-            'employes' => \App\Domain\RH\Models\Employe::orderBy('nom')->get(),
-            'projets' => \App\Domain\Tresorerie\Models\Financement::orderBy('intitule')->get(),
+            'accounts' => FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
+            'comptes' => Account::orderBy('code')->get(),
+            'employes' => Employe::orderBy('nom')->get(),
+            'projets' => Financement::orderBy('intitule')->get(),
         ]);
     }
 }

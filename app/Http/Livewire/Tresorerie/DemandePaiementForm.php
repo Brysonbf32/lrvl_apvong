@@ -2,31 +2,49 @@
 
 namespace App\Http\Livewire\Tresorerie;
 
+use App\Domain\Comptabilite\Models\PlanComptable;
 use App\Domain\Tresorerie\Models\DemandePaiement;
+use App\Domain\Tresorerie\Models\Financement;
+use App\Domain\Tresorerie\Models\FinancialAccount;
+use App\Http\Livewire\Traits\HasBalance;
+use App\Http\Livewire\Traits\WithFinancialValidation;
 use App\Services\PaymentWorkflow;
+use App\Services\ReferenceGeneratorService;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Illuminate\Support\Facades\DB;
 
 class DemandePaiementForm extends Component
 {
-    use \App\Http\Livewire\Traits\HasBalance;
-    use \App\Http\Livewire\Traits\WithFinancialValidation;
+    use HasBalance;
+    use WithFinancialValidation;
 
     public ?int $demande_id = null;
+
     public string $intitule = '';
+
     public string $description = '';
+
     public string $montant = '';
+
     public string $date_demande = '';
+
     public string $date_souhaitee = '';
+
     public string $type_paiement = 'fournisseur';
+
     public string $beneficiaire = '';
+
     public ?int $financial_account_id = null;
+
     public ?int $fournisseur_id = null;
+
     public ?int $projet_id = null;
+
     public ?int $compte_comptable_id = null;
+
     public string $piece_jointe = '';
+
     public bool $showModal = false;
 
     protected $rules = [
@@ -59,7 +77,7 @@ class DemandePaiementForm extends Component
     #[Computed(persist: false)]
     public function prochaineReference(): string
     {
-        return app(\App\Services\ReferenceGeneratorService::class)->preview('demande_paiement');
+        return app(ReferenceGeneratorService::class)->preview('demande_paiement');
     }
 
     public function updatedFinancialAccountId($value): void
@@ -106,8 +124,8 @@ class DemandePaiementForm extends Component
         $this->demandeConfirmation(
             action: 'executerSave',
             title: 'Soumettre la demande de paiement',
-            message: "Demande de " . usd((float) $this->montant) . "\n" .
-                "Type : " . (DemandePaiement::typesPaiement()[$this->type_paiement] ?? $this->type_paiement),
+            message: 'Demande de '.usd((float) $this->montant)."\n".
+                'Type : '.(DemandePaiement::typesPaiement()[$this->type_paiement] ?? $this->type_paiement),
             type: 'info',
         );
     }
@@ -141,9 +159,9 @@ class DemandePaiementForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.demande-paiement-form', [
-            'accounts' => \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
-            'projets' => \App\Domain\Tresorerie\Models\Financement::orderBy('intitule')->get(),
-            'comptes' => \App\Domain\Comptabilite\Models\PlanComptable::where('is_active', true)->orderBy('code')->get(),
+            'accounts' => FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
+            'projets' => Financement::orderBy('intitule')->get(),
+            'comptes' => PlanComptable::where('is_active', true)->orderBy('code')->get(),
         ]);
     }
 }

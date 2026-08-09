@@ -14,17 +14,36 @@ class DemandePaiementList extends Component
     use WithPagination;
 
     public string $search = '';
+
     public string $selectedStatut = '';
+
     public string $selectedType = '';
+
     public string $dateFrom = '';
+
     public string $dateTo = '';
 
     protected $queryString = ['search', 'selectedStatut', 'selectedType', 'dateFrom', 'dateTo'];
 
-    public function updatingSearch(): void { $this->resetPage(); }
-    public function updatingSelectedStatut(): void { $this->resetPage(); }
-    public function updatingSelectedType(): void { $this->resetPage(); }
-    public function filter(): void { $this->resetPage(); }
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingSelectedStatut(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingSelectedType(): void
+    {
+        $this->resetPage();
+    }
+
+    public function filter(): void
+    {
+        $this->resetPage();
+    }
 
     #[Computed(persist: false)]
     public function typesPaiement(): array
@@ -95,7 +114,7 @@ class DemandePaiementList extends Component
     public function rejeter($id, PaymentWorkflow $workflow, string $etape = 'RESPONSABLE'): void
     {
         $demande = DemandePaiement::findOrFail($id);
-        $motif = 'Rejeté par ' . match ($etape) {
+        $motif = 'Rejeté par '.match ($etape) {
             'RESPONSABLE' => 'le responsable',
             'FINANCE' => 'les finances',
             'DIRECTION' => 'la direction',
@@ -109,14 +128,15 @@ class DemandePaiementList extends Component
             default => null,
         };
 
-        $this->dispatch('notify', type: 'warning', message: 'Demande rejetée: ' . $motif);
+        $this->dispatch('notify', type: 'warning', message: 'Demande rejetée: '.$motif);
     }
 
     public function supprimer($id): void
     {
         $demande = DemandePaiement::findOrFail($id);
-        if (!$demande->peutEtreModifiee()) {
+        if (! $demande->peutEtreModifiee()) {
             $this->dispatch('notify', type: 'error', message: 'Cette demande ne peut plus être supprimée.');
+
             return;
         }
         $demande->delete();
@@ -158,15 +178,23 @@ class DemandePaiementList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('reference', 'like', '%' . $this->search . '%')
-                  ->orWhere('intitule', 'like', '%' . $this->search . '%')
-                  ->orWhere('beneficiaire', 'like', '%' . $this->search . '%');
+                $q->where('reference', 'like', '%'.$this->search.'%')
+                    ->orWhere('intitule', 'like', '%'.$this->search.'%')
+                    ->orWhere('beneficiaire', 'like', '%'.$this->search.'%');
             });
         }
-        if ($this->selectedStatut) $query->where('statut', $this->selectedStatut);
-        if ($this->selectedType) $query->where('type_paiement', $this->selectedType);
-        if ($this->dateFrom) $query->whereDate('date_demande', '>=', $this->dateFrom);
-        if ($this->dateTo) $query->whereDate('date_demande', '<=', $this->dateTo);
+        if ($this->selectedStatut) {
+            $query->where('statut', $this->selectedStatut);
+        }
+        if ($this->selectedType) {
+            $query->where('type_paiement', $this->selectedType);
+        }
+        if ($this->dateFrom) {
+            $query->whereDate('date_demande', '>=', $this->dateFrom);
+        }
+        if ($this->dateTo) {
+            $query->whereDate('date_demande', '<=', $this->dateTo);
+        }
 
         $demandes = $query->orderByDesc('date_demande')->paginate(10);
 

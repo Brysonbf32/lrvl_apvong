@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Livewire\Tresorerie;
 
 use App\Domain\RH\Models\Employe;
-use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Domain\Tresorerie\Models\Financement;
+use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Domain\Tresorerie\Models\MouvementTresorerie;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\On;
@@ -82,9 +82,7 @@ class CompteFinancierList extends Component
     #[On('financial-account-saved')]
     #[On('caisse-saved')]
     #[On('banque-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function delete($id): void
     {
@@ -94,6 +92,7 @@ class CompteFinancierList extends Component
         if ($mouvementsCount > 0) {
             $this->dispatch('notify', type: 'error',
                 message: "Impossible de supprimer ce compte : {$mouvementsCount} mouvement(s) de trésorerie y sont liés. Désactivez-le plutôt via le statut.");
+
             return;
         }
 
@@ -141,10 +140,10 @@ class CompteFinancierList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('nom', 'like', '%' . $this->search . '%')
-                  ->orWhere('code', 'like', '%' . $this->search . '%')
-                  ->orWhere('nom_banque', 'like', '%' . $this->search . '%')
-                  ->orWhere('numero_compte', 'like', '%' . $this->search . '%');
+                $q->where('nom', 'like', '%'.$this->search.'%')
+                    ->orWhere('code', 'like', '%'.$this->search.'%')
+                    ->orWhere('nom_banque', 'like', '%'.$this->search.'%')
+                    ->orWhere('numero_compte', 'like', '%'.$this->search.'%');
             });
         }
 

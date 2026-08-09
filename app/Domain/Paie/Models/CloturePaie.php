@@ -31,10 +31,19 @@ class CloturePaie extends Model
         return $this->belongsTo(User::class, 'cloture_par');
     }
 
+    public static function periodeFermee(string $periode): bool
+    {
+        $cloture = static::where('periode', $periode)
+            ->orderByDesc('id')
+            ->first();
+
+        return $cloture !== null && $cloture->statut === 'CLOTURE';
+    }
+
     protected static function booted(): void
     {
         static::creating(function (self $cloture) {
-            if (!$cloture->date_cloture) {
+            if (! $cloture->date_cloture) {
                 $cloture->date_cloture = now();
             }
         });

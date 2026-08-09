@@ -13,12 +13,12 @@ class CashPaid
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public function __construct(
-        public readonly float  $amount,
+        public readonly float $amount,
         public readonly string $description,
         public readonly string $sourceType,  // 'caisse' or 'banque'
-        public readonly int    $sourceId,
+        public readonly int $sourceId,
         public readonly string $date,
-        public readonly ?int   $expenseAccountId = null,
-        public readonly ?int   $userId = null,
+        public readonly ?int $expenseAccountId = null,
+        public readonly ?int $userId = null,
     ) {}
 }

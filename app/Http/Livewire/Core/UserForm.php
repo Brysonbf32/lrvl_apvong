@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Core;
 
 use App\Models\User;
+use App\Services\ReferenceGeneratorService;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -38,13 +39,13 @@ class UserForm extends Component
             'matricule' => 'required|string|max:50',
             'nom' => 'required|string|max:100',
             'prenom' => 'required|string|max:100',
-            'email' => 'required|email|max:255|unique:users,email,' . ($this->user_id ?? 'NULL'),
+            'email' => 'required|email|max:255|unique:users,email,'.($this->user_id ?? 'NULL'),
             'telephone' => 'nullable|string|max:20',
             'statut' => 'required|string|in:ACTIF,INACTIF,SUSPENDU',
             'selectedRoles' => 'required|array|min:1',
         ];
 
-        if (!$this->user_id) {
+        if (! $this->user_id) {
             $rules['password'] = 'required|string|min:8|confirmed';
             $rules['password_confirmation'] = 'required|string';
         } else {
@@ -57,7 +58,7 @@ class UserForm extends Component
     #[Computed(persist: false)]
     public function prochainMatricule(): string
     {
-        return app(\App\Services\ReferenceGeneratorService::class)->preview('utilisateur');
+        return app(ReferenceGeneratorService::class)->preview('utilisateur');
     }
 
     #[On('openCreateUser')]

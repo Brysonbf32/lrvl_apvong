@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Tresorerie;
 
 use App\Domain\Tresorerie\Models\Banque;
+use App\Domain\Tresorerie\Models\MouvementTresorerie;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -26,18 +27,17 @@ class BanqueList extends Component
     }
 
     #[On('banque-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function delete($id): void
     {
         $banque = Banque::findOrFail($id);
 
-        $mouvementsCount = \App\Domain\Tresorerie\Models\MouvementTresorerie::where('banque_id', $id)->count();
+        $mouvementsCount = MouvementTresorerie::where('banque_id', $id)->count();
         if ($mouvementsCount > 0) {
             $this->dispatch('notify', type: 'error',
                 message: "Impossible de supprimer cette banque : {$mouvementsCount} mouvement(s) de trésorerie y sont liés.");
+
             return;
         }
 
@@ -51,9 +51,9 @@ class BanqueList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('nom_banque', 'like', '%' . $this->search . '%')
-                  ->orWhere('numero_compte', 'like', '%' . $this->search . '%')
-                  ->orWhere('iban', 'like', '%' . $this->search . '%');
+                $q->where('nom_banque', 'like', '%'.$this->search.'%')
+                    ->orWhere('numero_compte', 'like', '%'.$this->search.'%')
+                    ->orWhere('iban', 'like', '%'.$this->search.'%');
             });
         }
 

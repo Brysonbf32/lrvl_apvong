@@ -24,7 +24,7 @@ class DashboardService
 
     public function kpi(): array
     {
-        $key = 'dashboard.kpi.' . now()->format('Y-m-d');
+        $key = 'dashboard.kpi.'.now()->format('Y-m-d');
 
         return Cache::remember($key, 60, function () {
             $now = now();
@@ -64,7 +64,7 @@ class DashboardService
 
     public function mouvementsRecents(int $limit = 5): array
     {
-        return Cache::remember('dashboard.mouvements_recents.' . $limit, 30, function () use ($limit) {
+        return Cache::remember('dashboard.mouvements_recents.'.$limit, 30, function () use ($limit) {
             return FinancialPosting::with(['creePar'])
                 ->latest()
                 ->take($limit)
@@ -75,15 +75,15 @@ class DashboardService
 
     public static function clearCache(): void
     {
-        Cache::forget('dashboard.kpi.' . now()->format('Y-m-d'));
+        Cache::forget('dashboard.kpi.'.now()->format('Y-m-d'));
         Cache::forget('dashboard.mouvements_recents.5');
     }
 
     public function budgetRepartition(): array
     {
         $budgets = Budget::select(
-            DB::raw("COALESCE(SUM(montant_prevu), 0) as total_prevu"),
-            DB::raw("COALESCE(SUM(montant_realise), 0) as total_realise"),
+            DB::raw('COALESCE(SUM(montant_prevu), 0) as total_prevu'),
+            DB::raw('COALESCE(SUM(montant_realise), 0) as total_realise'),
         )->first();
 
         $total = (float) ($budgets?->total_prevu ?: 1);
@@ -101,9 +101,9 @@ class DashboardService
             ];
         }
 
-        return $categories->map(fn($c) => [
+        return $categories->map(fn ($c) => [
             'departement_id' => $c->departement_id,
-            'label' => 'Département #' . $c->departement_id,
+            'label' => 'Département #'.$c->departement_id,
             'value' => round(((float) $c->total / $total) * 100),
         ])->toArray();
     }
@@ -111,10 +111,12 @@ class DashboardService
     private function revenusPeriode(string $from, string $to): float
     {
         $ids = Account::where('code', 'like', '7%')->pluck('id');
-        if ($ids->isEmpty()) return 0;
+        if ($ids->isEmpty()) {
+            return 0;
+        }
 
         return PostingLine::whereIn('account_id', $ids)
-            ->whereHas('financialPosting', fn($q) => $q
+            ->whereHas('financialPosting', fn ($q) => $q
                 ->whereBetween('date_operation', [$from, $to])
                 ->where('statut', 'VALIDE'))
             ->sum('credit');
@@ -123,10 +125,12 @@ class DashboardService
     private function depensesPeriode(string $from, string $to): float
     {
         $ids = Account::where('code', 'like', '6%')->pluck('id');
-        if ($ids->isEmpty()) return 0;
+        if ($ids->isEmpty()) {
+            return 0;
+        }
 
         return PostingLine::whereIn('account_id', $ids)
-            ->whereHas('financialPosting', fn($q) => $q
+            ->whereHas('financialPosting', fn ($q) => $q
                 ->whereBetween('date_operation', [$from, $to])
                 ->where('statut', 'VALIDE'))
             ->sum('debit');
@@ -134,11 +138,13 @@ class DashboardService
 
     private function soldeCompteParClasse(int $classe, string $date): float
     {
-        $ids = Account::where('code', 'like', $classe . '%')->pluck('id');
-        if ($ids->isEmpty()) return 0;
+        $ids = Account::where('code', 'like', $classe.'%')->pluck('id');
+        if ($ids->isEmpty()) {
+            return 0;
+        }
 
         $lines = PostingLine::whereIn('account_id', $ids)
-            ->whereHas('financialPosting', fn($q) => $q
+            ->whereHas('financialPosting', fn ($q) => $q
                 ->where('statut', 'VALIDE')
                 ->where('date_operation', '<=', $date))
             ->selectRaw('COALESCE(SUM(debit), 0) as total_debit, COALESCE(SUM(credit), 0) as total_credit')

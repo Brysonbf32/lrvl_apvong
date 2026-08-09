@@ -25,11 +25,18 @@ class FiscalPeriod extends Model
         ];
     }
 
-    public function fiscalYear(): BelongsTo { return $this->belongsTo(FiscalYear::class); }
-    public function cloturePar(): BelongsTo { return $this->belongsTo(User::class, 'cloture_par'); }
+    public function fiscalYear(): BelongsTo
+    {
+        return $this->belongsTo(FiscalYear::class);
+    }
+
+    public function cloturePar(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cloture_par');
+    }
 
     public function estOuvert(): bool
     {
-        return !$this->is_cloture && $this->statut === 'OUVERT';
+        return ! $this->is_cloture && $this->statut === 'OUVERT';
     }
 }

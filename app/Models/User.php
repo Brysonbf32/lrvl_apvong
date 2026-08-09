@@ -16,11 +16,12 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, HasRoles, HasAutoReference;
+    use HasAutoReference, HasFactory, HasRoles, Notifiable;
 
     protected $table = 'users';
 
     protected string $referenceEntity = 'utilisateur';
+
     protected string $referenceColumn = 'matricule';
 
     protected $fillable = [

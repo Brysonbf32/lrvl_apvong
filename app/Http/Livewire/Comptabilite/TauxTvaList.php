@@ -21,9 +21,7 @@ class TauxTvaList extends Component
     }
 
     #[On('taux-tva-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function deactivate(int $id): void
     {
@@ -43,8 +41,8 @@ class TauxTvaList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('libelle', 'like', '%' . $this->search . '%')
-                  ->orWhere('taux', 'like', '%' . $this->search . '%');
+                $q->where('libelle', 'like', '%'.$this->search.'%')
+                    ->orWhere('taux', 'like', '%'.$this->search.'%');
             });
         }
 

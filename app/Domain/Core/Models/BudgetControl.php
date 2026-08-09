@@ -26,7 +26,18 @@ class BudgetControl extends Model
         ];
     }
 
-    public function financialPosting(): BelongsTo { return $this->belongsTo(FinancialPosting::class); }
-    public function budget(): BelongsTo { return $this->belongsTo(Budget::class); }
-    public function validePar(): BelongsTo { return $this->belongsTo(User::class, 'valide_par'); }
+    public function financialPosting(): BelongsTo
+    {
+        return $this->belongsTo(FinancialPosting::class);
+    }
+
+    public function budget(): BelongsTo
+    {
+        return $this->belongsTo(Budget::class);
+    }
+
+    public function validePar(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'valide_par');
+    }
 }

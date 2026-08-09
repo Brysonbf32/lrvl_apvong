@@ -5,12 +5,13 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class RolePermissionSeeder extends Seeder
 {
     public function run(): void
     {
-        app()->make(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        app()->make(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $permissionsByModule = $this->definePermissions();
         $this->createPermissions($permissionsByModule);
@@ -63,6 +64,11 @@ class RolePermissionSeeder extends Seeder
                 'rh.departement.lister',
                 'rh.departement.creer',
                 'rh.departement.modifier',
+                'rh.departement.supprimer',
+                'rh.poste.lister',
+                'rh.poste.creer',
+                'rh.poste.modifier',
+                'rh.poste.supprimer',
                 'rh.presence.lister',
                 'rh.presence.valider',
                 'rh.conge.lister',
@@ -76,8 +82,16 @@ class RolePermissionSeeder extends Seeder
                 'rh.contrat.lister',
                 'rh.contrat.creer',
                 'rh.contrat.modifier',
+                'rh.contrat.supprimer',
                 'rh.formation.lister',
                 'rh.formation.creer',
+                'rh.formation.modifier',
+                'rh.formation.supprimer',
+                'rh.document.lister',
+                'rh.document.creer',
+                'rh.document.modifier',
+                'rh.document.supprimer',
+                'rh.rapport.lister',
             ],
             'TRESORERIE' => [
                 'tresorerie.caisse.lister',
@@ -106,6 +120,11 @@ class RolePermissionSeeder extends Seeder
                 'immobilisation.supprimer',
                 'immobilisation.amortissement.calculer',
                 'immobilisation.cession.creer',
+                'immobilisation.affecter',
+                'immobilisation.reparer',
+                'immobilisation.cession.valider',
+                'immobilisation.export',
+                'immobilisation.document',
             ],
             'AUDIT' => [
                 'audit.mission.lister',
@@ -119,15 +138,13 @@ class RolePermissionSeeder extends Seeder
                 'audit.recommandation.creer',
             ],
             'PAIE' => [
-                'paie.rubrique.lister',
-                'paie.rubrique.creer',
-                'paie.rubrique.modifier',
                 'paie.bulletin.lister',
                 'paie.bulletin.creer',
                 'paie.bulletin.valider',
                 'paie.paiement.effectuer',
                 'paie.cloture.ouvrir',
                 'paie.cloture.fermer',
+                'paie.export',
             ],
             'PARAMETRES' => [
                 'parametres.general.modifier',
@@ -231,10 +248,14 @@ class RolePermissionSeeder extends Seeder
             'compabilite.etat.grand-livre',
             'rh.employe.lister',
             'rh.contrat.lister',
+            'rh.document.lister',
+            'rh.rapport.lister',
             'tresorerie.caisse.lister',
             'tresorerie.banque.lister',
             'tresorerie.mouvement.lister',
             'immobilisation.lister',
+            'paie.bulletin.lister',
+            'paie.export',
             'parametres.audit.consulter',
         ]);
 

@@ -34,12 +34,12 @@
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Type AGR <span class="text-red-500">*</span></label>
                             <select wire:model="type_agr" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                                <option value="">S�lectionnez</option>
-                                <option value="agriculture">Agriculture</option>
-                                <option value="elevage">�levage</option>
-                                <option value="commerce">Commerce</option>
-                                <option value="artisanat">Artisanat</option>
-                                <option value="service">Service</option>
+                                <option value="">S&eacute;lectionnez</option>
+                                @foreach($types as $type)
+                                    <option value="{{ $type }}" @if($type === 'agriculture' || $type === 'elevage' || $type === 'commerce' || $type === 'artisanat' || $type === 'service') @endif>
+                                        {{ ucfirst($type) }}
+                                    </option>
+                                @endforeach
                             </select>
                             @error('type_agr') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                         </div>

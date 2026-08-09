@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Comptabilite\Models;
 
 use App\Domain\Core\Models\Devise;
+use App\Domain\Tresorerie\Models\Bailleur;
+use App\Domain\Tresorerie\Models\Financement;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -59,11 +61,11 @@ class LigneEcriture extends Model
 
     public function projet(): BelongsTo
     {
-        return $this->belongsTo(\App\Domain\Tresorerie\Models\Financement::class, 'projet_id');
+        return $this->belongsTo(Financement::class, 'projet_id');
     }
 
     public function bailleur(): BelongsTo
     {
-        return $this->belongsTo(\App\Domain\Tresorerie\Models\Bailleur::class, 'bailleur_id');
+        return $this->belongsTo(Bailleur::class, 'bailleur_id');
     }
 }

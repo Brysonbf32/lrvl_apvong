@@ -15,6 +15,7 @@ class TrancheFinancement extends Model
     protected $table = 'tranches_financement';
 
     protected string $referenceEntity = 'tranche_financement';
+
     protected string $referenceColumn = 'numero_tranche';
 
     public function referenceScopeKey(): string

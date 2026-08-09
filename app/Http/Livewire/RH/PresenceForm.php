@@ -92,6 +92,7 @@ class PresenceForm extends Component
     public function render()
     {
         $employes = Employe::where('statut', 'ACTIF')->orderBy('nom')->orderBy('prenom')->get();
+
         return view('livewire.rh.presence-form', compact('employes'));
     }
 }

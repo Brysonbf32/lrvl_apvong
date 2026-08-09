@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Livewire\Immobilisations;
 
 use App\Domain\Immobilisations\Models\Immobilisation;
 use App\Domain\Immobilisations\Models\Maintenance;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -18,7 +21,9 @@ class MaintenanceList extends Component
 
     public string $selectedType = '';
 
-    protected $queryString = ['search', 'selectedImmobilisation', 'selectedType'];
+    public string $selectedStatut = '';
+
+    protected $queryString = ['search', 'selectedImmobilisation', 'selectedType', 'selectedStatut'];
 
     public function updatingSearch(): void
     {
@@ -35,33 +40,39 @@ class MaintenanceList extends Component
         $this->resetPage();
     }
 
-    public function filter(): void
+    public function updatingSelectedStatut(): void
     {
         $this->resetPage();
     }
 
-    #[On('maintenance-saved')]
+    #[On('immobilisation-refresh')]
     public function refreshList(): void
     {
+        unset($this->stats);
     }
 
-    public function delete($id): void
+    #[Computed(persist: false)]
+    public function stats(): array
     {
-        $maintenance = Maintenance::findOrFail($id);
-        $maintenance->delete();
-
-        $this->dispatch('notify', type: 'success', message: 'Maintenance supprimée avec succès.');
+        return [
+            'en_cours' => (int) Maintenance::where('type_maintenance', 'REPARATION')->where('statut', 'EN_COURS')->count(),
+            'terminees' => (int) Maintenance::where('statut', 'TERMINEE')->count(),
+            'cout_reel_total' => (float) Maintenance::where('type_maintenance', 'REPARATION')->sum('cout_reel'),
+            'cout_estime_total' => (float) Maintenance::where('type_maintenance', 'REPARATION')->sum('cout_estime'),
+        ];
     }
 
     public function render()
     {
-        $query = Maintenance::query()->with(['immobilisation']);
+        $query = Maintenance::query()->with(['immobilisation.categorie']);
 
         if ($this->search) {
             $query->where(function ($q) {
                 $q->whereHas('immobilisation', function ($q) {
-                    $q->where('designation', 'like', '%' . $this->search . '%');
-                })->orWhere('prestataire', 'like', '%' . $this->search . '%');
+                    $q->where('designation', 'like', '%'.$this->search.'%')
+                        ->orWhere('code_qr', 'like', '%'.$this->search.'%');
+                })->orWhere('prestataire', 'like', '%'.$this->search.'%')
+                    ->orWhere('motif', 'like', '%'.$this->search.'%');
             });
         }
 
@@ -73,10 +84,13 @@ class MaintenanceList extends Component
             $query->where('type_maintenance', $this->selectedType);
         }
 
-        $maintenances = $query->orderBy('created_at', 'desc')->paginate(10);
+        if ($this->selectedStatut) {
+            $query->where('statut', $this->selectedStatut);
+        }
+
+        $maintenances = $query->orderByDesc('date_maintenance')->paginate(10);
         $immobilisations = Immobilisation::orderBy('designation')->get();
 
-        return view('livewire.immobilisations.maintenance-list', compact('maintenances', 'immobilisations'))
-            ->layout('layouts.erp');
+        return view('livewire.immobilisations.maintenance-list', compact('maintenances', 'immobilisations'));
     }
 }

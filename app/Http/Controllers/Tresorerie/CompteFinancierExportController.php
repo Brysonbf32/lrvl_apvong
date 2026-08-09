@@ -9,6 +9,7 @@ use App\Domain\Tresorerie\Models\MouvementTresorerie;
 use App\Services\DocumentPdfService;
 use App\Services\ExportExcelService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CompteFinancierExportController
@@ -35,13 +36,13 @@ class CompteFinancierExportController
                 'totaux' => $totaux,
                 'filtres' => $this->resumeFiltres($filters),
                 'document' => [
-                    'reference' => 'COMPTES-LISTE-' . now()->format('Ymd-His'),
+                    'reference' => 'COMPTES-LISTE-'.now()->format('Ymd-His'),
                     'type' => 'liste_comptes',
                 ],
             ],
             [
                 'orientation' => 'landscape',
-                'filename' => 'comptes-financiers-' . now()->format('Y-m-d') . '.pdf',
+                'filename' => 'comptes-financiers-'.now()->format('Y-m-d').'.pdf',
             ],
         );
     }
@@ -77,7 +78,7 @@ class CompteFinancierExportController
                 (float) ($compte->solde_ouverture ?? 0),
                 (float) ($compte->solde_actuel ?? 0),
                 $compte->soldeDisponible(),
-                $compte->responsable ? ($compte->responsable->prenom . ' ' . $compte->responsable->nom) : '—',
+                $compte->responsable ? ($compte->responsable->prenom.' '.$compte->responsable->nom) : '—',
                 $compte->projet?->intitule ?? '—',
                 $compte->date_ouverture?->format('d/m/Y'),
                 ucfirst((string) $compte->statut),
@@ -88,7 +89,7 @@ class CompteFinancierExportController
             'Comptes financiers',
             $headers,
             $rows,
-            'comptes-financiers-' . now()->format('Y-m-d-Hi'),
+            'comptes-financiers-'.now()->format('Y-m-d-Hi'),
         );
     }
 
@@ -133,7 +134,7 @@ class CompteFinancierExportController
             'solde_cloture' => $solde,
         ];
 
-        $reference = 'RELEVE-' . ($compte->code ?? 'COMPTE-' . $compte->id);
+        $reference = 'RELEVE-'.($compte->code ?? 'COMPTE-'.$compte->id);
 
         return $this->pdf->afficher(
             'pdf.tresorerie.releve-compte',
@@ -201,32 +202,32 @@ class CompteFinancierExportController
     {
         $query = FinancialAccount::with(['responsable', 'devise', 'projet']);
 
-        if (!empty($filters['selectedType'])) {
+        if (! empty($filters['selectedType'])) {
             $query->where('type', $filters['selectedType']);
         }
 
-        if (!empty($filters['search'])) {
+        if (! empty($filters['search'])) {
             $query->where(function ($q) use ($filters) {
-                $q->where('nom', 'like', '%' . $filters['search'] . '%')
-                  ->orWhere('code', 'like', '%' . $filters['search'] . '%')
-                  ->orWhere('nom_banque', 'like', '%' . $filters['search'] . '%')
-                  ->orWhere('numero_compte', 'like', '%' . $filters['search'] . '%');
+                $q->where('nom', 'like', '%'.$filters['search'].'%')
+                    ->orWhere('code', 'like', '%'.$filters['search'].'%')
+                    ->orWhere('nom_banque', 'like', '%'.$filters['search'].'%')
+                    ->orWhere('numero_compte', 'like', '%'.$filters['search'].'%');
             });
         }
 
-        if (!empty($filters['selectedStatut'])) {
+        if (! empty($filters['selectedStatut'])) {
             $query->where('statut', $filters['selectedStatut']);
         }
 
-        if (!empty($filters['selectedResponsable'])) {
+        if (! empty($filters['selectedResponsable'])) {
             $query->where('responsable_id', $filters['selectedResponsable']);
         }
 
-        if (!empty($filters['selectedProjet'])) {
+        if (! empty($filters['selectedProjet'])) {
             $query->where('projet_id', $filters['selectedProjet']);
         }
 
-        if (!empty($filters['ids'])) {
+        if (! empty($filters['ids'])) {
             $query->whereIn('id', $filters['ids']);
         }
 
@@ -244,7 +245,7 @@ class CompteFinancierExportController
     /**
      * Totaux de la liste exportée.
      */
-    private function totaux(\Illuminate\Support\Collection $comptes): array
+    private function totaux(Collection $comptes): array
     {
         $devise = $this->pdf->organisation()['devise'] ?? 'USD';
 
@@ -264,14 +265,14 @@ class CompteFinancierExportController
     {
         $parts = [];
 
-        if (!empty($filters['selectedType'])) {
+        if (! empty($filters['selectedType'])) {
             $parts[] = $filters['selectedType'] === FinancialAccount::TYPE_BANK ? 'Banques' : 'Caisses';
         }
-        if (!empty($filters['selectedStatut'])) {
-            $parts[] = 'Statut : ' . ucfirst((string) $filters['selectedStatut']);
+        if (! empty($filters['selectedStatut'])) {
+            $parts[] = 'Statut : '.ucfirst((string) $filters['selectedStatut']);
         }
-        if (!empty($filters['search'])) {
-            $parts[] = 'Recherche : ' . $filters['search'];
+        if (! empty($filters['search'])) {
+            $parts[] = 'Recherche : '.$filters['search'];
         }
 
         return $parts ? implode(' · ', $parts) : 'Tous les comptes financiers';

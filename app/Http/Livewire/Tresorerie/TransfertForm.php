@@ -2,6 +2,10 @@
 
 namespace App\Http\Livewire\Tresorerie;
 
+use App\Domain\Tresorerie\Models\FinancialAccount;
+use App\Http\Livewire\Traits\HasBalance;
+use App\Http\Livewire\Traits\WithFinancialValidation;
+use App\Services\ReferenceGeneratorService;
 use App\Services\TransferEngine;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -9,16 +13,23 @@ use Livewire\Component;
 
 class TransfertForm extends Component
 {
-    use \App\Http\Livewire\Traits\HasBalance;
-    use \App\Http\Livewire\Traits\WithFinancialValidation;
+    use HasBalance;
+    use WithFinancialValidation;
 
     public ?int $transfert_id = null;
+
     public string $montant = '';
+
     public string $date_transfert = '';
+
     public ?int $financial_account_source_id = null;
+
     public ?int $financial_account_dest_id = null;
+
     public string $motif = '';
+
     public string $notes = '';
+
     public bool $showModal = false;
 
     protected $rules = [
@@ -48,22 +59,24 @@ class TransfertForm extends Component
     #[Computed(persist: false)]
     public function prochaineReference(): string
     {
-        return app(\App\Services\ReferenceGeneratorService::class)->preview('posting', 'TRESORERIE');
+        return app(ReferenceGeneratorService::class)->preview('posting', 'TRESORERIE');
     }
 
     #[Computed(persist: false)]
     public function sourceLabel(): string
     {
-        $source = \App\Domain\Tresorerie\Models\FinancialAccount::find($this->financial_account_source_id);
-        $dest = \App\Domain\Tresorerie\Models\FinancialAccount::find($this->financial_account_dest_id);
+        $source = FinancialAccount::find($this->financial_account_source_id);
+        $dest = FinancialAccount::find($this->financial_account_dest_id);
 
-        if (!$source && !$dest) return '—';
+        if (! $source && ! $dest) {
+            return '—';
+        }
 
-        $arrow = fn($a) => $a?->estBanque() ? '🏦 Banque' : '💵 Caisse';
+        $arrow = fn ($a) => $a?->estBanque() ? '🏦 Banque' : '💵 Caisse';
 
         return $source && $dest
-            ? $arrow($source) . ' → ' . $arrow($dest)
-            : ($source ? $arrow($source) . ' → ?' : '? → ' . $arrow($dest));
+            ? $arrow($source).' → '.$arrow($dest)
+            : ($source ? $arrow($source).' → ?' : '? → '.$arrow($dest));
     }
 
     #[On('openCreateTransfert')]
@@ -93,8 +106,8 @@ class TransfertForm extends Component
         $this->demandeConfirmation(
             action: 'executerSave',
             title: 'Confirmer le transfert',
-            message: "Transfert de " . usd((float) $this->montant) . "\n" .
-                $this->sourceLabel . "\n\n" .
+            message: 'Transfert de '.usd((float) $this->montant)."\n".
+                $this->sourceLabel."\n\n".
                 "Cette opération créera :\n- un décaissement sur la source\n- un encaissement sur la destination",
             type: 'info',
         );
@@ -124,7 +137,7 @@ class TransfertForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.transfert-form', [
-            'accounts' => \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
+            'accounts' => FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
         ]);
     }
 }

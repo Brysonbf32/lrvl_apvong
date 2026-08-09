@@ -29,7 +29,7 @@
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Employé <span class="text-red-500">*</span></label>
                             <select wire:model="employe_id" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                                 <option value="">Sélectionnez...</option>
-                                @foreach ($employes as $employe)
+                                @foreach ($this->employes as $employe)
                                     <option value="{{ $employe->id }}">{{ $employe->nom }} {{ $employe->prenom }}</option>
                                 @endforeach
                             </select>
@@ -39,7 +39,7 @@
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Type de congé <span class="text-red-500">*</span></label>
                             <select wire:model="type_conge_id" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                                 <option value="">Sélectionnez...</option>
-                                @foreach ($typesConge as $type)
+                                @foreach ($this->typesConge as $type)
                                     <option value="{{ $type->id }}">{{ $type->nom }}</option>
                                 @endforeach
                             </select>
@@ -50,31 +50,22 @@
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date de début <span class="text-red-500">*</span></label>
-                            <input type="date" wire:model="date_debut" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <input type="date" wire:model.live="date_debut" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                             @error('date_debut') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date de fin <span class="text-red-500">*</span></label>
-                            <input type="date" wire:model="date_fin" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <input type="date" wire:model.live="date_fin" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                             @error('date_fin') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-4">
+                    <div class="rounded-lg bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 p-4 flex items-center justify-between">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nombre de jours <span class="text-red-500">*</span></label>
-                            <input type="number" step="0.5" wire:model="nb_jours" placeholder="Ex: 5" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                            @error('nb_jours') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
+                            <p class="text-sm font-medium text-indigo-700 dark:text-indigo-300">Jours ouvrés calculés automatiquement</p>
+                            <p class="text-xs text-indigo-500 dark:text-indigo-400 mt-0.5">Week-ends et jours fériés du Gabon exclus.</p>
                         </div>
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Statut <span class="text-red-500">*</span></label>
-                            <select wire:model="statut" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                                <option value="EN_ATTENTE">En attente</option>
-                                <option value="APPROUVE">Approuvé</option>
-                                <option value="REFUSE">Refusé</option>
-                            </select>
-                            @error('statut') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
-                        </div>
+                        <span class="text-2xl font-bold font-mono text-indigo-700 dark:text-indigo-300">{{ number_format($this->joursCalcules, 1, ',', ' ') }}</span>
                     </div>
 
                     <div class="flex items-center justify-end space-x-3 pt-2 border-t border-gray-200 dark:border-gray-700">

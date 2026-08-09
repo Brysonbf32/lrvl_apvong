@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Tresorerie\Models;
 
+use App\Domain\Comptabilite\Models\PlanComptable;
 use App\Domain\Core\Models\HasAutoReference;
+use App\Models\AuditTrail;
 use App\Models\Document;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -14,12 +16,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class DemandePaiement extends Model
 {
-    use SoftDeletes;
     use HasAutoReference;
+    use SoftDeletes;
 
     protected $table = 'demandes_paiement';
 
     protected string $referenceEntity = 'demande_paiement';
+
     protected string $referenceColumn = 'reference';
 
     protected $fillable = [
@@ -98,7 +101,7 @@ class DemandePaiement extends Model
 
     public function compteComptable(): BelongsTo
     {
-        return $this->belongsTo(\App\Domain\Comptabilite\Models\PlanComptable::class, 'compte_comptable_id');
+        return $this->belongsTo(PlanComptable::class, 'compte_comptable_id');
     }
 
     public function documents(): HasMany
@@ -110,7 +113,7 @@ class DemandePaiement extends Model
 
     public function auditTrails(): HasMany
     {
-        return $this->hasMany(\App\Models\AuditTrail::class, 'enregistrement_id')
+        return $this->hasMany(AuditTrail::class, 'enregistrement_id')
             ->where('table_cible', 'demandes_paiement')
             ->orderByDesc('created_at');
     }
@@ -155,6 +158,7 @@ class DemandePaiement extends Model
     {
         $steps = ['BROUILLON', 'SOUMIS', 'VALIDE_RESPONSABLE', 'VALIDE_FINANCE', 'VALIDE_DIRECTION', 'DECAISSE', 'COMPTABILISE', 'CLOTURE'];
         $current = array_search($this->statut, $steps);
+
         return $current === false ? 0 : (int) round(($current / (count($steps) - 1)) * 100);
     }
 
@@ -162,6 +166,7 @@ class DemandePaiement extends Model
     {
         $steps = ['BROUILLON', 'SOUMIS', 'VALIDE_RESPONSABLE', 'VALIDE_FINANCE', 'VALIDE_DIRECTION', 'DECAISSE', 'COMPTABILISE', 'CLOTURE'];
         $current = array_search($this->statut, $steps);
+
         return $current === false ? 0 : $current;
     }
 
@@ -202,7 +207,7 @@ class DemandePaiement extends Model
     protected static function booted(): void
     {
         static::creating(function (self $demande) {
-            if (!$demande->date_demande) {
+            if (! $demande->date_demande) {
                 $demande->date_demande = now();
             }
         });

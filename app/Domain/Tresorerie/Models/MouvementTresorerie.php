@@ -6,15 +6,15 @@ namespace App\Domain\Tresorerie\Models;
 
 use App\Domain\Comptabilite\Models\EcritureComptable;
 use App\Domain\Core\Models\HasAutoReference;
-use App\Domain\Immobilisations\Models\Immobilisation;
-use App\Domain\Paie\Models\PaiementSalaire;
 use App\Domain\RH\Models\Employe;
+use App\Domain\Tresorerie\Enums\SourceModule;
 use App\Models\Account;
 use App\Models\AuditTrail;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MouvementTresorerie extends Model
 {
@@ -146,7 +146,7 @@ class MouvementTresorerie extends Model
         return $this->belongsTo(Financement::class, 'project_id');
     }
 
-    public function auditTrails(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function auditTrails(): HasMany
     {
         return $this->hasMany(AuditTrail::class, 'enregistrement_id')
             ->where('table_cible', 'mouvements_tresorerie')
@@ -184,7 +184,7 @@ class MouvementTresorerie extends Model
 
     public function compteDestLabel(): string
     {
-        if (!$this->estTransfert()) {
+        if (! $this->estTransfert()) {
             return $this->compteSourceLabel();
         }
 
@@ -193,7 +193,9 @@ class MouvementTresorerie extends Model
 
     public function sourceUrl(): ?string
     {
-        if (!$this->source_module) return null;
+        if (! $this->source_module) {
+            return null;
+        }
 
         return match ($this->source_module) {
             'FINANCEMENT', 'TRANCHE_FINANCEMENT' => $this->source_id
@@ -202,7 +204,7 @@ class MouvementTresorerie extends Model
             'AGR' => $this->source_id
                 ? route('tresorerie.agr', ['highlight' => $this->source_id])
                 : route('tresorerie.agr'),
-            'PAIE' => route('paie.paiements'),
+            'PAIE' => route('paie.bulletins'),
             'IMMOBILISATION' => route('immobilisations.index'),
             'FOURNISSEUR', 'DIVERS_SORTIE', 'AVANCE' => route('tresorerie.demandes-paiement'),
             'DEMANDE' => route('tresorerie.demandes-paiement'),
@@ -212,17 +214,21 @@ class MouvementTresorerie extends Model
 
     public function sourceLabel(): string
     {
-        if (!$this->source_module) {
+        if (! $this->source_module) {
             return $this->categorie ?? $this->motif ?? '—';
         }
-        return \App\Domain\Tresorerie\Enums\SourceModule::tryFrom($this->source_module)?->label()
+
+        return SourceModule::tryFrom($this->source_module)?->label()
             ?? $this->source_module;
     }
 
     public function sourceIcon(): string
     {
-        if (!$this->source_module) return '📄';
-        return \App\Domain\Tresorerie\Enums\SourceModule::tryFrom($this->source_module)?->icon() ?? '📄';
+        if (! $this->source_module) {
+            return '📄';
+        }
+
+        return SourceModule::tryFrom($this->source_module)?->icon() ?? '📄';
     }
 
     public function sourceBadgeColor(): string
@@ -279,25 +285,37 @@ class MouvementTresorerie extends Model
 
     public function projetUrl(): ?string
     {
-        if (!$this->project_id) return null;
+        if (! $this->project_id) {
+            return null;
+        }
+
         return route('tresorerie.financements', ['highlight' => $this->project_id]);
     }
 
     public function compteUrl(): ?string
     {
-        if (!$this->financial_account_id) return null;
+        if (! $this->financial_account_id) {
+            return null;
+        }
+
         return route('tresorerie.comptes.show', $this->financial_account_id);
     }
 
     public function attachmentUrl(): ?string
     {
-        if (!$this->attachment) return null;
-        return asset('storage/' . ltrim($this->attachment, '/'));
+        if (! $this->attachment) {
+            return null;
+        }
+
+        return asset('storage/'.ltrim($this->attachment, '/'));
     }
 
     public function documentUrl(): ?string
     {
-        if ($this->sourceUrl()) return $this->sourceUrl();
+        if ($this->sourceUrl()) {
+            return $this->sourceUrl();
+        }
+
         return null;
     }
 
@@ -335,7 +353,7 @@ class MouvementTresorerie extends Model
     public function compteComptableLabel(): string
     {
         return $this->compteComptable?->code && $this->compteComptable?->label
-            ? $this->compteComptable->code . ' — ' . $this->compteComptable->label
+            ? $this->compteComptable->code.' — '.$this->compteComptable->label
             : ($this->compteComptable?->code ?? '—');
     }
 
@@ -367,10 +385,10 @@ class MouvementTresorerie extends Model
     protected static function booted(): void
     {
         static::creating(function (self $mvt) {
-            if (!$mvt->date_mouvement) {
+            if (! $mvt->date_mouvement) {
                 $mvt->date_mouvement = now();
             }
-            if (!$mvt->heure_mouvement) {
+            if (! $mvt->heure_mouvement) {
                 $mvt->heure_mouvement = now()->format('H:i:s');
             }
 

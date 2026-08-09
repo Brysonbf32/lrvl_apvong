@@ -42,6 +42,7 @@ class ApprovalService
         ]);
 
         $this->audit->logUpdate($approval, $old, $approval->fresh()->toArray());
+
         return $approval->fresh();
     }
 
@@ -57,6 +58,7 @@ class ApprovalService
         ]);
 
         $this->audit->logUpdate($approval, $old, $approval->fresh()->toArray());
+
         return $approval->fresh();
     }
 
@@ -72,6 +74,7 @@ class ApprovalService
         ]);
 
         $this->audit->logUpdate($approval, $old, $approval->fresh()->toArray());
+
         return $approval->fresh();
     }
 
@@ -87,6 +90,7 @@ class ApprovalService
         ]);
 
         $this->audit->logUpdate($approval, $old, $approval->fresh()->toArray());
+
         return $approval->fresh();
     }
 
@@ -101,6 +105,7 @@ class ApprovalService
         ]);
 
         $this->audit->logUpdate($approval, $old, $approval->fresh()->toArray());
+
         return $approval->fresh();
     }
 
@@ -114,6 +119,7 @@ class ApprovalService
         ]);
 
         $this->audit->logUpdate($approval, $old, $approval->fresh()->toArray());
+
         return $approval->fresh();
     }
 

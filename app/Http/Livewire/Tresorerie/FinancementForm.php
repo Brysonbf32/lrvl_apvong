@@ -2,16 +2,19 @@
 
 namespace App\Http\Livewire\Tresorerie;
 
+use App\Domain\Core\Models\Devise;
 use App\Domain\Tresorerie\Enums\SourceModule;
+use App\Domain\Tresorerie\Models\Bailleur;
 use App\Domain\Tresorerie\Models\Financement;
-use App\Domain\Tresorerie\Models\MouvementTresorerie;
+use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Http\Livewire\Traits\HasBalance;
 use App\Http\Livewire\Traits\WithFinancialValidation;
+use App\Services\AuditService;
 use App\Services\TreasuryService;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Illuminate\Support\Facades\DB;
 
 class FinancementForm extends Component
 {
@@ -77,10 +80,15 @@ class FinancementForm extends Component
     #[Computed(persist: false)]
     public function montantUtilise(): float
     {
-        if (!$this->financement_id) return 0;
+        if (! $this->financement_id) {
+            return 0;
+        }
         $financement = Financement::find($this->financement_id);
-        if (!$financement) return 0;
-        return (float) ($financement->tranches()->where('statut', 'debloque')->sum('montant') ?: 0);
+        if (! $financement) {
+            return 0;
+        }
+
+        return (float) ($financement->tranches()->where('statut', 'debloque')->sum('montant_recu') ?: 0);
     }
 
     #[Computed(persist: false)]
@@ -92,14 +100,17 @@ class FinancementForm extends Component
     #[Computed(persist: false)]
     public function pourcentageConsomme(): float
     {
-        if ($this->montantAccordeFloat <= 0) return 0;
+        if ($this->montantAccordeFloat <= 0) {
+            return 0;
+        }
+
         return round(($this->montantUtilise / $this->montantAccordeFloat) * 100, 1);
     }
 
     #[Computed(persist: false)]
     public function genererMouvement(): bool
     {
-        return !$this->financement_id && $this->statut === 'ACTIF' && $this->financial_account_id;
+        return ! $this->financement_id && $this->statut === 'ACTIF' && $this->financial_account_id;
     }
 
     #[On('openCreateFinancement')]
@@ -152,9 +163,9 @@ class FinancementForm extends Component
             $this->demandeConfirmation(
                 action: 'executerSave',
                 title: 'Confirmer le financement',
-                message: "Voulez-vous enregistrer ce financement de " . usd((float) $this->montant_accorde) . " ?\n\n" .
-                    "Un mouvement de trésorerie (encaissement) sera automatiquement créé avec la provenance SUBVENTION.\n" .
-                    "Une écriture comptable sera générée (débit 111, crédit 401).",
+                message: 'Voulez-vous enregistrer ce financement de '.usd((float) $this->montant_accorde)." ?\n\n".
+                    "Un mouvement de trésorerie (encaissement) sera automatiquement créé avec la provenance SUBVENTION.\n".
+                    'Une écriture comptable sera générée (débit 111, crédit 401).',
                 type: 'info',
             );
         } else {
@@ -180,25 +191,30 @@ class FinancementForm extends Component
                 'entite_id' => auth()->user()?->entite_id ?? 1,
             ];
 
+            $audit = app(AuditService::class);
+
             if ($this->financement_id) {
                 $financement = Financement::findOrFail($this->financement_id);
+                $old = $financement->toArray();
                 $financement->update($data);
+                $audit->logUpdate($financement, $old, $data);
                 $message = 'Financement mis à jour avec succès.';
             } else {
                 $data['cree_par'] = auth()->id();
                 $financement = Financement::create($data);
+                $audit->logCreate($financement, $data);
                 $message = 'Financement créé avec succès.';
 
                 if ($this->statut === 'ACTIF' && $this->financial_account_id) {
                     $amount = (float) $this->montant_accorde;
-                    $sourceUrl = request()?->url() . '?id=' . $financement->id;
+                    $sourceUrl = request()?->url().'?id='.$financement->id;
 
                     $treasury->creerEncaissement(
                         module: SourceModule::FINANCEMENT,
                         montant: $amount,
                         date: $this->date_debut,
                         financialAccountId: $this->financial_account_id,
-                        motif: 'Subvention reçue: ' . ($this->intitule ?: $this->reference_contrat),
+                        motif: 'Subvention reçue: '.($this->intitule ?: $this->reference_contrat),
                         reference: $this->reference_contrat,
                         sourceId: $financement->id,
                         sourceUrl: $sourceUrl,
@@ -217,9 +233,9 @@ class FinancementForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.financement-form', [
-            'bailleurs' => \App\Domain\Tresorerie\Models\Bailleur::where('is_active', true)->orderBy('nom')->get(),
-            'devises' => \App\Domain\Core\Models\Devise::orderBy('code')->get(),
-            'accounts' => \App\Domain\Tresorerie\Models\FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
+            'bailleurs' => Bailleur::where('is_active', true)->orderBy('nom')->get(),
+            'devises' => Devise::orderBy('code')->get(),
+            'accounts' => FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
         ]);
     }
 }

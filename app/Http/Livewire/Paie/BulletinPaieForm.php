@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Paie;
 
 use App\Domain\Paie\Models\BulletinPaie;
+use App\Domain\Paie\Models\CloturePaie;
 use App\Domain\RH\Models\Employe;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -87,6 +88,13 @@ class BulletinPaieForm extends Component
     {
         $this->validate();
 
+        if (CloturePaie::periodeFermee($this->periode)) {
+            $this->addError('periode', 'La période '.$this->periode.' est clôturée. Impossible d\'enregistrer un bulletin.');
+            $this->dispatch('notify', type: 'error', message: 'La période '.$this->periode.' est clôturée.');
+
+            return;
+        }
+
         $data = [
             'employe_id' => $this->employe_id,
             'periode' => $this->periode,
@@ -116,6 +124,7 @@ class BulletinPaieForm extends Component
     public function render()
     {
         $employes = Employe::orderBy('nom')->get();
+
         return view('livewire.paie.bulletin-paie-form', compact('employes'));
     }
 }

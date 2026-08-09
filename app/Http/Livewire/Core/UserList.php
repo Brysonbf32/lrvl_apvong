@@ -36,15 +36,14 @@ class UserList extends Component
     }
 
     #[On('user-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function delete($id): void
     {
         $user = User::findOrFail($id);
         if ($user->id === auth()->id()) {
             $this->dispatch('notify', type: 'error', message: 'Vous ne pouvez pas supprimer votre propre compte.');
+
             return;
         }
         $user->delete();
@@ -57,10 +56,10 @@ class UserList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('nom', 'like', '%' . $this->search . '%')
-                  ->orWhere('prenom', 'like', '%' . $this->search . '%')
-                  ->orWhere('email', 'like', '%' . $this->search . '%')
-                  ->orWhere('matricule', 'like', '%' . $this->search . '%');
+                $q->where('nom', 'like', '%'.$this->search.'%')
+                    ->orWhere('prenom', 'like', '%'.$this->search.'%')
+                    ->orWhere('email', 'like', '%'.$this->search.'%')
+                    ->orWhere('matricule', 'like', '%'.$this->search.'%');
             });
         }
 

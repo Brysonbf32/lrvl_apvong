@@ -2,6 +2,8 @@
 
 namespace App\Http\Livewire\Tresorerie;
 
+use App\Domain\Core\Models\Devise;
+use App\Domain\RH\Models\Employe;
 use App\Domain\Tresorerie\Models\Caisse;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -92,8 +94,8 @@ class CaisseForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.caisse-form', [
-            'responsables' => \App\Domain\RH\Models\Employe::orderBy('nom')->get(),
-            'devises' => \App\Domain\Core\Models\Devise::orderBy('code')->get(),
+            'responsables' => Employe::orderBy('nom')->get(),
+            'devises' => Devise::orderBy('code')->get(),
         ]);
     }
 }

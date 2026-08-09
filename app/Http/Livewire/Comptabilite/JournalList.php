@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\Journal;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -33,9 +34,7 @@ class JournalList extends Component
     }
 
     #[On('journal-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function archive(int $id): void
     {
@@ -53,8 +52,8 @@ class JournalList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('code', 'like', '%' . $this->search . '%')
-                  ->orWhere('libelle', 'like', '%' . $this->search . '%');
+                $q->where('code', 'like', '%'.$this->search.'%')
+                    ->orWhere('libelle', 'like', '%'.$this->search.'%');
             });
         }
 
@@ -68,7 +67,7 @@ class JournalList extends Component
             ->layout('layouts.erp');
     }
 
-    private function query(): \Illuminate\Database\Eloquent\Builder
+    private function query(): Builder
     {
         $user = auth()->user();
 

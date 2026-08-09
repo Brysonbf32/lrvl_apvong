@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\Journal;
+use App\Services\ReferenceGeneratorService;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -31,7 +32,7 @@ class JournalForm extends Component
 
         $this->resetForm();
         // Code généré automatiquement par le service centralisé.
-        $this->code = app(\App\Services\ReferenceGeneratorService::class)->preview('journal');
+        $this->code = app(ReferenceGeneratorService::class)->preview('journal');
         $this->showModal = true;
     }
 
@@ -92,7 +93,7 @@ class JournalForm extends Component
         } else {
             // La référence est générée transactionnellement et de façon unique
             // par le service centralisé, insensible à la saisie utilisateur.
-            $data['code'] = app(\App\Services\ReferenceGeneratorService::class)->next('journal');
+            $data['code'] = app(ReferenceGeneratorService::class)->next('journal');
             Journal::create($data);
             $message = 'Journal créé avec succès.';
         }

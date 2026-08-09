@@ -3,6 +3,12 @@
 namespace App\Domain\RH\Models;
 
 use App\Domain\Core\Models\HasAutoReference;
+use App\Domain\Paie\Models\BulletinPaie;
+use App\Domain\Paie\Models\Deduction;
+use App\Domain\Paie\Models\Prime;
+use App\Domain\Tresorerie\Models\FinancialAccount;
+use App\Models\AuditTrail;
+use App\Models\Document;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +21,7 @@ class Employe extends Model
     protected $table = 'employes';
 
     protected string $referenceEntity = 'employe';
+
     protected string $referenceColumn = 'matricule';
 
     protected $fillable = [
@@ -31,7 +38,16 @@ class Employe extends Model
         'poste_id',
         'departement_id',
         'statut',
+        'mode_paiement',
+        'compte_financier_id',
+        'banque',
+        'numero_compte',
+        'operateur_mobile',
+        'numero_mobile',
+        'titulaire_mobile',
     ];
+
+    public const MODES_PAIEMENT = ['ESPECES', 'BANQUE', 'MOBILE_MONEY'];
 
     protected function casts(): array
     {
@@ -54,6 +70,11 @@ class Employe extends Model
     public function departement(): BelongsTo
     {
         return $this->belongsTo(Departement::class);
+    }
+
+    public function compteFinancier(): BelongsTo
+    {
+        return $this->belongsTo(FinancialAccount::class, 'compte_financier_id');
     }
 
     public function contrats(): HasMany
@@ -89,5 +110,58 @@ class Employe extends Model
     public function deductions(): HasMany
     {
         return $this->hasMany(Deduction::class);
+    }
+
+    public function participations(): HasMany
+    {
+        return $this->hasMany(ParticipationFormation::class);
+    }
+
+    public function formations()
+    {
+        return $this->belongsToMany(Formation::class, 'participations_formations')
+            ->withPivot(['statut', 'certificat_document_id'])
+            ->withTimestamps();
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class, 'enregistrement_id')
+            ->where('table_cible', 'employes')
+            ->orderByDesc('created_at');
+    }
+
+    public function auditTrails(): HasMany
+    {
+        return $this->hasMany(AuditTrail::class, 'enregistrement_id')
+            ->where('table_cible', 'employes')
+            ->orderByDesc('created_at');
+    }
+
+    public function nomComplet(): string
+    {
+        return trim(($this->prenom ?? '').' '.$this->nom);
+    }
+
+    public function modePaiementLabel(): string
+    {
+        return match ($this->mode_paiement) {
+            'BANQUE' => 'Banque',
+            'MOBILE_MONEY' => 'Mobile Money',
+            default => 'Espèces',
+        };
+    }
+
+    public function ancienneteAnnees(): ?float
+    {
+        return $this->date_embauche?->diffInYears(now());
+    }
+
+    public function nbCongesAnnee(int $year): float
+    {
+        return (float) $this->conges()
+            ->whereYear('date_debut', $year)
+            ->where('statut', 'APPROUVE')
+            ->sum('nb_jours');
     }
 }

@@ -33,9 +33,7 @@ class RecommandationList extends Component
     }
 
     #[On('recommandation-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function delete($id): void
     {
@@ -51,7 +49,7 @@ class RecommandationList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('description', 'like', '%' . $this->search . '%');
+                $q->where('description', 'like', '%'.$this->search.'%');
             });
         }
 

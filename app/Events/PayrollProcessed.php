@@ -13,11 +13,11 @@ class PayrollProcessed
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public function __construct(
-        public readonly float  $totalGross,
-        public readonly float  $totalNet,
-        public readonly float  $totalEmployerCharges,
+        public readonly float $totalGross,
+        public readonly float $totalNet,
+        public readonly float $totalEmployerCharges,
         public readonly string $period,
-        public readonly int    $payrollId,
-        public readonly ?int   $userId = null,
+        public readonly int $payrollId,
+        public readonly ?int $userId = null,
     ) {}
 }

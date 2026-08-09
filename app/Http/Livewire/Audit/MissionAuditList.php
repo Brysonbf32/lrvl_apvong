@@ -33,9 +33,7 @@ class MissionAuditList extends Component
     }
 
     #[On('mission-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function delete($id): void
     {
@@ -51,9 +49,9 @@ class MissionAuditList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('titre', 'like', '%' . $this->search . '%')
-                  ->orWhere('type_mission', 'like', '%' . $this->search . '%')
-                  ->orWhere('perimetre', 'like', '%' . $this->search . '%');
+                $q->where('titre', 'like', '%'.$this->search.'%')
+                    ->orWhere('type_mission', 'like', '%'.$this->search.'%')
+                    ->orWhere('perimetre', 'like', '%'.$this->search.'%');
             });
         }
 

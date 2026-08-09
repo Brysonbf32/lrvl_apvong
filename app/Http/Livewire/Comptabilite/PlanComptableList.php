@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\PlanComptable;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -40,9 +41,7 @@ class PlanComptableList extends Component
     }
 
     #[On('compte-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function deactivate(int $id): void
     {
@@ -60,8 +59,8 @@ class PlanComptableList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('code', 'like', '%' . $this->search . '%')
-                  ->orWhere('libelle', 'like', '%' . $this->search . '%');
+                $q->where('code', 'like', '%'.$this->search.'%')
+                    ->orWhere('libelle', 'like', '%'.$this->search.'%');
             });
         }
 
@@ -79,7 +78,7 @@ class PlanComptableList extends Component
             ->layout('layouts.erp');
     }
 
-    private function query(): \Illuminate\Database\Eloquent\Builder
+    private function query(): Builder
     {
         $user = auth()->user();
 

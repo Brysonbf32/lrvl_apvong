@@ -35,7 +35,9 @@ class CloturePaieForm extends Component
     #[Computed(persist: false)]
     public function bulletinsPeriod(): array
     {
-        if (!$this->periode) return ['count' => 0, 'total_brut' => 0, 'total_net' => 0, 'total_charges_patronales' => 0];
+        if (! $this->periode) {
+            return ['count' => 0, 'total_brut' => 0, 'total_net' => 0, 'total_charges_patronales' => 0];
+        }
 
         $bulletins = BulletinPaie::with('lignes.rubrique')
             ->where('periode', $this->periode)
@@ -125,8 +127,8 @@ class CloturePaieForm extends Component
                     }
                 }
 
-                $message = 'Clôture créée avec succès.' .
-                    ($totals['count'] ?? 0 > 0 ? ' Écritures comptables générées pour ' . ($totals['count'] ?? 0) . ' bulletin(s).' : '');
+                $message = 'Clôture créée avec succès.'.
+                    ($totals['count'] ?? 0 > 0 ? ' Écritures comptables générées pour '.($totals['count'] ?? 0).' bulletin(s).' : '');
             }
 
             $this->showModal = false;
@@ -138,6 +140,7 @@ class CloturePaieForm extends Component
     public function render()
     {
         $users = User::orderBy('nom')->orderBy('prenom')->get();
+
         return view('livewire.paie.cloture-paie-form', compact('users'));
     }
 }

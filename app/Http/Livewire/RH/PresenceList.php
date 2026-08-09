@@ -12,7 +12,9 @@ class PresenceList extends Component
     use WithPagination;
 
     public string $search = '';
+
     public string $selectedStatut = '';
+
     public string $selectedDate = '';
 
     protected $queryString = ['search', 'selectedStatut', 'selectedDate'];
@@ -48,9 +50,9 @@ class PresenceList extends Component
     public function render()
     {
         $query = Presence::with(['employe'])
-            ->when($this->search, fn($q) => $q->whereHas('employe', fn($q) => $q->where('nom', 'like', '%' . $this->search . '%')->orWhere('prenom', 'like', '%' . $this->search . '%')))
-            ->when($this->selectedStatut, fn($q) => $q->where('statut', $this->selectedStatut))
-            ->when($this->selectedDate, fn($q) => $q->whereDate('date_jour', $this->selectedDate))
+            ->when($this->search, fn ($q) => $q->whereHas('employe', fn ($q) => $q->where('nom', 'like', '%'.$this->search.'%')->orWhere('prenom', 'like', '%'.$this->search.'%')))
+            ->when($this->selectedStatut, fn ($q) => $q->where('statut', $this->selectedStatut))
+            ->when($this->selectedDate, fn ($q) => $q->whereDate('date_jour', $this->selectedDate))
             ->orderBy('date_jour', 'desc');
 
         $presences = $query->paginate(10);

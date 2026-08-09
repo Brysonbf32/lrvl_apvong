@@ -7,12 +7,13 @@ use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Domain\Tresorerie\Models\MouvementTresorerie;
 use App\Http\Livewire\Traits\HasBalance;
 use App\Http\Livewire\Traits\WithFinancialValidation;
+use App\Models\Account;
+use App\Services\ReferenceGeneratorService;
 use App\Services\TransferEngine;
 use App\Services\TreasuryService;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Illuminate\Support\Facades\DB;
 
 class MouvementTresorerieForm extends Component
 {
@@ -103,30 +104,42 @@ class MouvementTresorerieForm extends Component
     #[Computed(persist: false)]
     public function sourceSolde(): float
     {
-        if ($this->financial_account_id) return $this->soldeDisponibleCompte;
+        if ($this->financial_account_id) {
+            return $this->soldeDisponibleCompte;
+        }
+
         return 0;
     }
 
     #[Computed(persist: false)]
     public function soldeCompteDest(): float
     {
-        if (!$this->balanceDestAccountId) return 0;
+        if (! $this->balanceDestAccountId) {
+            return 0;
+        }
         $account = FinancialAccount::find($this->balanceDestAccountId);
+
         return $account ? (float) $account->solde_actuel : 0;
     }
 
     #[Computed(persist: false)]
     public function compteDest(): ?FinancialAccount
     {
-        if (!$this->balanceDestAccountId) return null;
+        if (! $this->balanceDestAccountId) {
+            return null;
+        }
+
         return FinancialAccount::find($this->balanceDestAccountId);
     }
 
     #[Computed(persist: false)]
     public function montantInsuffisant(): bool
     {
-        if (!$this->estDecaissement && !$this->estTransfert) return false;
+        if (! $this->estDecaissement && ! $this->estTransfert) {
+            return false;
+        }
         $montant = (float) ($this->montant ?: 0);
+
         return $montant > 0 && $montant > $this->sourceSolde;
     }
 
@@ -142,8 +155,13 @@ class MouvementTresorerieForm extends Component
     #[Computed(persist: false)]
     public function peutSauvegarder(): bool
     {
-        if ($this->montantInsuffisant) return false;
-        if ($this->memesComptes) return false;
+        if ($this->montantInsuffisant) {
+            return false;
+        }
+        if ($this->memesComptes) {
+            return false;
+        }
+
         return true;
     }
 
@@ -156,13 +174,16 @@ class MouvementTresorerieForm extends Component
     #[Computed(persist: false)]
     public function prochaineReference(): string
     {
-        return app(\App\Services\ReferenceGeneratorService::class)->preview('posting', 'TRESORERIE');
+        return app(ReferenceGeneratorService::class)->preview('posting', 'TRESORERIE');
     }
 
     #[Computed(persist: false)]
     public function sourceLabel(): string
     {
-        if (!$this->source_module) return '';
+        if (! $this->source_module) {
+            return '';
+        }
+
         return SourceModule::tryFrom($this->source_module)?->label() ?? $this->source_module;
     }
 
@@ -249,12 +270,14 @@ class MouvementTresorerieForm extends Component
             ]);
             if ($this->financial_account_id === $this->financial_account_dest_id) {
                 $this->addError('financial_account_dest_id', 'Le compte destination doit être différent du compte source.');
+
                 return;
             }
         }
 
         if ($this->montantInsuffisant) {
             $this->dispatch('notify', type: 'error', message: 'Fonds insuffisants pour cette opération.');
+
             return;
         }
 
@@ -262,10 +285,10 @@ class MouvementTresorerieForm extends Component
             action: 'executerSave',
             title: 'Confirmer l\'opération',
             message: match (true) {
-                $this->estTransfert => 'Voulez-vous vraiment transférer ' . usd((float) $this->montant) . ' ?' .
+                $this->estTransfert => 'Voulez-vous vraiment transférer '.usd((float) $this->montant).' ?'.
                     "\nCette opération créera automatiquement :\n- une écriture comptable,\n- un mouvement de trésorerie unifié,\n- une mise à jour des soldes des deux comptes.",
-                default => 'Voulez-vous vraiment effectuer ce ' . ($this->estEncaissement ? 'encaissement' : 'décaissement') . ' de ' . usd((float) $this->montant) . ' ?' .
-                    ($this->source_module ? "\nProvenance : " . $this->sourceLabel : '') .
+                default => 'Voulez-vous vraiment effectuer ce '.($this->estEncaissement ? 'encaissement' : 'décaissement').' de '.usd((float) $this->montant).' ?'.
+                    ($this->source_module ? "\nProvenance : ".$this->sourceLabel : '').
                     "\nCette opération créera automatiquement :\n- une écriture comptable,\n- un mouvement de trésorerie,\n- une mise à jour du Grand Livre,\n- une mise à jour des rapports financiers.",
             },
             type: $this->estDecaissement ? 'danger' : 'info',
@@ -344,7 +367,7 @@ class MouvementTresorerieForm extends Component
     {
         return view('livewire.tresorerie.mouvement-tresorerie-form', [
             'accounts' => FinancialAccount::where('statut', 'ACTIVE')->orderBy('nom')->get(),
-            'comptes' => \App\Models\Account::orderBy('code')->get(),
+            'comptes' => Account::orderBy('code')->get(),
         ]);
     }
 }

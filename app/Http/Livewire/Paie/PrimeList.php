@@ -33,9 +33,7 @@ class PrimeList extends Component
     }
 
     #[On('prime-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function delete($id): void
     {
@@ -51,13 +49,13 @@ class PrimeList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('type_prime', 'like', '%' . $this->search . '%')
-                  ->orWhere('motif', 'like', '%' . $this->search . '%')
-                  ->orWhere('periode', 'like', '%' . $this->search . '%')
-                  ->orWhereHas('employe', function ($eq) {
-                      $eq->where('nom', 'like', '%' . $this->search . '%')
-                         ->orWhere('prenom', 'like', '%' . $this->search . '%');
-                  });
+                $q->where('type_prime', 'like', '%'.$this->search.'%')
+                    ->orWhere('motif', 'like', '%'.$this->search.'%')
+                    ->orWhere('periode', 'like', '%'.$this->search.'%')
+                    ->orWhereHas('employe', function ($eq) {
+                        $eq->where('nom', 'like', '%'.$this->search.'%')
+                            ->orWhere('prenom', 'like', '%'.$this->search.'%');
+                    });
             });
         }
 

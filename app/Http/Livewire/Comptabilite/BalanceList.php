@@ -34,8 +34,8 @@ class BalanceList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('code', 'like', '%' . $this->search . '%')
-                  ->orWhere('libelle', 'like', '%' . $this->search . '%');
+                $q->where('code', 'like', '%'.$this->search.'%')
+                    ->orWhere('libelle', 'like', '%'.$this->search.'%');
             });
         }
 

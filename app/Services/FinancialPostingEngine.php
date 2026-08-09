@@ -5,25 +5,20 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Domain\Comptabilite\Models\Budget;
-use App\Domain\Comptabilite\Models\EcritureComptable;
-use App\Domain\Comptabilite\Models\LigneEcriture;
+use App\Domain\Comptabilite\Models\Journal;
 use App\Domain\Comptabilite\Models\PlanComptable;
-use App\Domain\Core\Models\FiscalPeriod;
-use App\Domain\Core\Models\FiscalYear;
+use App\Domain\Core\Models\Entite;
 use App\Domain\Core\Models\FinancialPosting;
+use App\Domain\Core\Models\FiscalYear;
 use App\Domain\Core\Models\PostingLine;
 use App\Domain\Core\Models\PostingRule;
-use App\Domain\Core\Models\BudgetControl;
-use App\Domain\Tresorerie\Models\Caisse;
 use App\Domain\Tresorerie\Models\Banque;
+use App\Domain\Tresorerie\Models\Caisse;
 use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Domain\Tresorerie\Models\MouvementTresorerie;
-use App\Domain\Tresorerie\Enums\SourceModule;
 use App\Models\Account;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
 
 class FinancialPostingEngine
 {
@@ -44,7 +39,7 @@ class FinancialPostingEngine
                 ? PostingRule::where('code', $data['posting_rule_code'])->where('is_active', true)->first()
                 : null;
 
-            if (!$rule && isset($data['posting_rule_id'])) {
+            if (! $rule && isset($data['posting_rule_id'])) {
                 $rule = PostingRule::find($data['posting_rule_id']);
             }
 
@@ -86,9 +81,9 @@ class FinancialPostingEngine
                 $code = $line['account_code'] ?? null;
                 $compte = $this->resolveCompteComptable($code, $entiteId);
 
-                if (!$compte) {
+                if (! $compte) {
                     throw new \RuntimeException(
-                        "Compte du plan comptable officiel introuvable ou inactif pour le code '" . ($code ?? '?') . "' (règle " . ($rule?->code ?? 'libre') . ")."
+                        "Compte du plan comptable officiel introuvable ou inactif pour le code '".($code ?? '?')."' (règle ".($rule?->code ?? 'libre').').'
                     );
                 }
 
@@ -111,7 +106,7 @@ class FinancialPostingEngine
 
             $accountId = $this->resolveAccountId($data);
 
-            if (!($data['skip_cash_update'] ?? false)) {
+            if (! ($data['skip_cash_update'] ?? false)) {
                 if ($accountId) {
                     $this->mettreAJourCompteFinancier(
                         $accountId,
@@ -136,7 +131,7 @@ class FinancialPostingEngine
                 'source_type' => $data['source_type'] ?? null,
                 'source_id' => $data['source_id'] ?? null,
                 'devise' => $data['devise'] ?? 'USD',
-                'lignes' => collect($lines)->map(fn($l) => [
+                'lignes' => collect($lines)->map(fn ($l) => [
                     'compte_id' => $this->resolveCompteComptable($l['account_code'] ?? null, $entiteId)?->id,
                     'libelle' => $l['libelle'] ?? $data['description'] ?? '',
                     'debit' => $l['debit'] ?? 0,
@@ -146,27 +141,27 @@ class FinancialPostingEngine
 
             $mouvement = null;
 
-            if (!($data['skip_cash_tracking'] ?? false)) {
+            if (! ($data['skip_cash_tracking'] ?? false)) {
                 $mouvement = MouvementTresorerie::create([
-                'type_mouvement' => $data['sens'] === 'sortie' ? MouvementTresorerie::TYPE_DISBURSEMENT : MouvementTresorerie::TYPE_ENCASHMENT,
-                'financial_account_id' => $accountId,
-                'caisse_id' => $data['caisse_id'] ?? null,
-                'banque_id' => $data['banque_id'] ?? null,
-                'date_mouvement' => $data['date_operation'] ?? now()->toDateString(),
-                'montant' => $montant,
-                'motif' => $data['description'] ?? null,
-                'reference' => $postingNumber,
-                'tiers' => $data['tiers'] ?? null,
-                'source_module' => $data['source_module'] ?? null,
-                'source_type' => $posting->source_type,
-                'source_id' => $posting->source_id,
-                'source_url' => $data['source_url'] ?? null,
-                'account_id' => $data['account_id'] ?? null,
-                'payment_method' => $data['payment_method'] ?? null,
-                'cree_par' => $data['user_id'] ?? auth()->id(),
-                'statut' => 'valide',
-                'adresse_ip' => request()?->ip(),
-            ]);
+                    'type_mouvement' => $data['sens'] === 'sortie' ? MouvementTresorerie::TYPE_DISBURSEMENT : MouvementTresorerie::TYPE_ENCASHMENT,
+                    'financial_account_id' => $accountId,
+                    'caisse_id' => $data['caisse_id'] ?? null,
+                    'banque_id' => $data['banque_id'] ?? null,
+                    'date_mouvement' => $data['date_operation'] ?? now()->toDateString(),
+                    'montant' => $montant,
+                    'motif' => $data['description'] ?? null,
+                    'reference' => $postingNumber,
+                    'tiers' => $data['tiers'] ?? null,
+                    'source_module' => $data['source_module'] ?? null,
+                    'source_type' => $posting->source_type,
+                    'source_id' => $posting->source_id,
+                    'source_url' => $data['source_url'] ?? null,
+                    'account_id' => $data['account_id'] ?? null,
+                    'payment_method' => $data['payment_method'] ?? null,
+                    'cree_par' => $data['user_id'] ?? auth()->id(),
+                    'statut' => 'valide',
+                    'adresse_ip' => request()?->ip(),
+                ]);
             }
 
             if (isset($data['budget_id']) && $rule?->requires_budget_check) {
@@ -204,7 +199,7 @@ class FinancialPostingEngine
 
     private function buildPostingLines(array $data, ?PostingRule $rule, FinancialPosting $posting, float $montant): array
     {
-        if (!empty($data['lines'])) {
+        if (! empty($data['lines'])) {
             return $data['lines'];
         }
 
@@ -215,7 +210,7 @@ class FinancialPostingEngine
             ];
         }
 
-        if (!empty($data['debit_account']) && !empty($data['credit_account'])) {
+        if (! empty($data['debit_account']) && ! empty($data['credit_account'])) {
             return [
                 ['account_code' => $data['debit_account'], 'debit' => $montant, 'credit' => 0, 'libelle' => $data['description'] ?? ''],
                 ['account_code' => $data['credit_account'], 'debit' => 0, 'credit' => $montant, 'libelle' => $data['description'] ?? ''],
@@ -227,15 +222,17 @@ class FinancialPostingEngine
 
     private function controlerBudget(array $data, float $montant): void
     {
-        if (!isset($data['budget_id'])) return;
+        if (! isset($data['budget_id'])) {
+            return;
+        }
         $budget = Budget::find((int) $data['budget_id']);
-        if (!$budget) {
+        if (! $budget) {
             throw new \RuntimeException('Budget introuvable.');
         }
         $disponible = $this->budgetService->budgetDisponible((int) $data['budget_id'], $data['date_operation'] ?? now()->toDateString());
         if ($montant > $disponible) {
             throw new \RuntimeException(
-                "Budget insuffisant. Disponible: " . number_format($disponible, 2) . " USD, Demandé: " . number_format($montant, 2) . " USD"
+                'Budget insuffisant. Disponible: '.number_format($disponible, 2).' USD, Demandé: '.number_format($montant, 2).' USD'
             );
         }
     }
@@ -244,33 +241,35 @@ class FinancialPostingEngine
     {
         $montant = (float) ($data['montant'] ?? 0);
         $sens = $data['sens'] ?? 'entree';
-        if ($sens !== 'sortie') return;
+        if ($sens !== 'sortie') {
+            return;
+        }
 
         $accountId = $this->resolveAccountId($data);
         if ($accountId) {
             $account = FinancialAccount::find($accountId);
-            if ($account && !$account->estSuffisant($montant)) {
+            if ($account && ! $account->estSuffisant($montant)) {
                 throw new \RuntimeException(
-                    "Solde insuffisant sur le compte '" . $account->displayName() . "'. " .
-                    "Disponible: " . number_format($account->soldeDisponible(), 2) . " USD"
+                    "Solde insuffisant sur le compte '".$account->displayName()."'. ".
+                    'Disponible: '.number_format($account->soldeDisponible(), 2).' USD'
                 );
             }
         }
 
-        if (isset($data['caisse_id']) && !$accountId) {
+        if (isset($data['caisse_id']) && ! $accountId) {
             $caisse = Caisse::find((int) $data['caisse_id']);
-            if ($caisse && !$caisse->estSuffisant($montant)) {
+            if ($caisse && ! $caisse->estSuffisant($montant)) {
                 throw new \RuntimeException(
-                    "Solde insuffisant en caisse. Disponible: " . number_format($caisse->soldeDisponible(), 2) . " USD"
+                    'Solde insuffisant en caisse. Disponible: '.number_format($caisse->soldeDisponible(), 2).' USD'
                 );
             }
         }
 
-        if (isset($data['banque_id']) && !$accountId) {
+        if (isset($data['banque_id']) && ! $accountId) {
             $banque = Banque::find((int) $data['banque_id']);
-            if ($banque && !$banque->estSuffisant($montant)) {
+            if ($banque && ! $banque->estSuffisant($montant)) {
                 throw new \RuntimeException(
-                    "Solde insuffisant en banque. Disponible: " . number_format($banque->soldeDisponible(), 2) . " USD"
+                    'Solde insuffisant en banque. Disponible: '.number_format($banque->soldeDisponible(), 2).' USD'
                 );
             }
         }
@@ -282,17 +281,17 @@ class FinancialPostingEngine
      */
     public function resolveAccountId(array $data): ?int
     {
-        if (!empty($data['financial_account_id'])) {
+        if (! empty($data['financial_account_id'])) {
             return (int) $data['financial_account_id'];
         }
 
-        if (!empty($data['caisse_id'])) {
+        if (! empty($data['caisse_id'])) {
             return FinancialAccount::where('source_table', 'caisses')
                 ->where('source_id', (int) $data['caisse_id'])
                 ->value('id');
         }
 
-        if (!empty($data['banque_id'])) {
+        if (! empty($data['banque_id'])) {
             return FinancialAccount::where('source_table', 'banques')
                 ->where('source_id', (int) $data['banque_id'])
                 ->value('id');
@@ -326,7 +325,7 @@ class FinancialPostingEngine
             ->where('statut', 'OUVERT')
             ->first();
 
-        if (!$year) {
+        if (! $year) {
             throw new \RuntimeException("Aucun exercice comptable ouvert pour la date $date.");
         }
 
@@ -348,7 +347,7 @@ class FinancialPostingEngine
 
     private function getJournalId(string $code): ?int
     {
-        return \App\Domain\Comptabilite\Models\Journal::where('code', $code)->value('id');
+        return Journal::where('code', $code)->value('id');
     }
 
     private function nextPostingNumber(string $module): string
@@ -363,7 +362,9 @@ class FinancialPostingEngine
 
     private function resolveCompteComptable(?string $accountCode, int $entiteId): ?PlanComptable
     {
-        if (!$accountCode) return null;
+        if (! $accountCode) {
+            return null;
+        }
 
         return PlanComptable::where('entite_id', $entiteId)
             ->where('code', $accountCode)
@@ -383,12 +384,10 @@ class FinancialPostingEngine
             return (int) $user->entite_id;
         }
 
-        return (int) \App\Domain\Core\Models\Entite::query()->value('id');
+        return (int) Entite::query()->value('id');
     }
 
-    private function dispatchPostingEvent(FinancialPosting $posting, FinancialPostingResult $result, array $data): void
-    {
-    }
+    private function dispatchPostingEvent(FinancialPosting $posting, FinancialPostingResult $result, array $data): void {}
 }
 
 class FinancialPostingResult

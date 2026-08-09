@@ -6,10 +6,12 @@ use App\Domain\Tresorerie\Models\DemandePaiement;
 use App\Models\AuditTrail;
 use App\Models\Document;
 use App\Services\AuditService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DemandePaiementDetail extends Component
 {
@@ -19,7 +21,9 @@ class DemandePaiementDetail extends Component
     public DemandePaiement $demande;
 
     public string $onglet = 'resume';
+
     public string $commentaire = '';
+
     public $fichier = null;
 
     protected $queryString = ['onglet'];
@@ -59,7 +63,7 @@ class DemandePaiementDetail extends Component
         ]);
 
         $fichier = $this->fichier;
-        $chemin = $fichier->store('demandes-paiement/' . $this->demande->id, 'local');
+        $chemin = $fichier->store('demandes-paiement/'.$this->demande->id, 'local');
 
         $document = Document::create([
             'table_cible' => 'demandes_paiement',
@@ -82,7 +86,7 @@ class DemandePaiementDetail extends Component
         $this->dispatch('notify', type: 'success', message: 'Document ajouté à la demande.');
     }
 
-    public function telechargerDocument(int $documentId): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function telechargerDocument(int $documentId): StreamedResponse
     {
         $document = Document::where('table_cible', 'demandes_paiement')
             ->where('enregistrement_id', $this->demande->id)
@@ -140,7 +144,7 @@ class DemandePaiementDetail extends Component
             ->orderBy('created_at')
             ->get()
             ->pluck('created_at', 'valeur_apres.statut')
-            ->map(fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d) : null)
+            ->map(fn ($d) => $d ? Carbon::parse($d) : null)
             ->all();
 
         $steps = [

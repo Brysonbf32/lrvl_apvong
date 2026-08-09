@@ -2,12 +2,15 @@
 
 namespace App\Http\Livewire\Tresorerie;
 
+use App\Domain\Core\Models\Devise;
+use App\Domain\RH\Models\Employe;
 use App\Domain\Tresorerie\Models\Banque;
 use App\Domain\Tresorerie\Models\Caisse;
+use App\Domain\Tresorerie\Models\Financement;
 use App\Domain\Tresorerie\Models\FinancialAccount;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Illuminate\Support\Facades\DB;
 
 class FinancialAccountForm extends Component
 {
@@ -125,8 +128,9 @@ class FinancialAccountForm extends Component
     public function openEditCaisse($id): void
     {
         $account = FinancialAccount::where('source_table', 'caisses')->where('source_id', $id)->first();
-        if (!$account) {
+        if (! $account) {
             $this->dispatch('notify', type: 'error', message: 'Aucun compte financier lié à cette caisse.');
+
             return;
         }
         $this->openEdit($account->id);
@@ -136,8 +140,9 @@ class FinancialAccountForm extends Component
     public function openEditBanque($id): void
     {
         $account = FinancialAccount::where('source_table', 'banques')->where('source_id', $id)->first();
-        if (!$account) {
+        if (! $account) {
             $this->dispatch('notify', type: 'error', message: 'Aucun compte financier lié à cette banque.');
+
             return;
         }
         $this->openEdit($account->id);
@@ -266,9 +271,9 @@ class FinancialAccountForm extends Component
     public function render()
     {
         return view('livewire.tresorerie.financial-account-form', [
-            'responsables' => \App\Domain\RH\Models\Employe::orderBy('nom')->get(),
-            'devises' => \App\Domain\Core\Models\Devise::orderBy('code')->get(),
-            'projets' => \App\Domain\Tresorerie\Models\Financement::orderBy('intitule')->get(),
+            'responsables' => Employe::orderBy('nom')->get(),
+            'devises' => Devise::orderBy('code')->get(),
+            'projets' => Financement::orderBy('intitule')->get(),
         ]);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\PlanComptable;
+use App\Services\ReferenceGeneratorService;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -44,15 +45,15 @@ class PlanComptableForm extends Component
 
     public function updatedClasse($value): void
     {
-        if (!$this->compte_id && $value) {
-            $this->code = app(\App\Services\ReferenceGeneratorService::class)->prochainCodeCompte($value, $this->compte_parent_id);
+        if (! $this->compte_id && $value) {
+            $this->code = app(ReferenceGeneratorService::class)->prochainCodeCompte($value, $this->compte_parent_id);
         }
     }
 
     public function updatedCompteParentId($value): void
     {
-        if (!$this->compte_id) {
-            $this->code = app(\App\Services\ReferenceGeneratorService::class)->prochainCodeCompte($this->classe ?: '1', $value ?: null);
+        if (! $this->compte_id) {
+            $this->code = app(ReferenceGeneratorService::class)->prochainCodeCompte($this->classe ?: '1', $value ?: null);
         }
     }
 
@@ -92,8 +93,9 @@ class PlanComptableForm extends Component
 
         $this->validate();
 
-        if ($this->compte_parent_id && !PlanComptable::where('entite_id', $user->entite_id)->whereKey($this->compte_parent_id)->exists()) {
+        if ($this->compte_parent_id && ! PlanComptable::where('entite_id', $user->entite_id)->whereKey($this->compte_parent_id)->exists()) {
             $this->addError('compte_parent_id', 'Le compte parent doit appartenir à votre entité.');
+
             return;
         }
 
@@ -113,7 +115,7 @@ class PlanComptableForm extends Component
             $message = 'Compte mis à jour avec succès.';
         } else {
             // Code OHADA généré automatiquement selon la classe et le parent.
-            $data['code'] = app(\App\Services\ReferenceGeneratorService::class)
+            $data['code'] = app(ReferenceGeneratorService::class)
                 ->prochainCodeCompte($this->classe, $this->compte_parent_id);
             PlanComptable::create($data);
             $message = 'Compte créé avec succès.';
@@ -130,7 +132,7 @@ class PlanComptableForm extends Component
             'comptesParents' => PlanComptable::where('entite_id', auth()->user()?->entite_id)
                 ->where(function ($q) {
                     $q->whereNull('compte_parent_id')
-                      ->orWhere('id', $this->compte_parent_id);
+                        ->orWhere('id', $this->compte_parent_id);
                 })->orderBy('code')->get(),
         ]);
     }

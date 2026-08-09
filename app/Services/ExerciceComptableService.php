@@ -9,6 +9,7 @@ use App\Domain\Comptabilite\Models\ExerciceComptable;
 use App\Domain\Comptabilite\Models\LigneEcriture;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class ExerciceComptableService
@@ -118,7 +119,7 @@ class ExerciceComptableService
             ->whereDate('date_fin', '>=', $date)
             ->exists();
 
-        if (!$ouvert) {
+        if (! $ouvert) {
             throw new \RuntimeException("Aucun exercice comptable ouvert ne couvre la date {$date}.");
         }
     }
@@ -127,16 +128,16 @@ class ExerciceComptableService
     {
         $user ??= auth()->user();
 
-        if (!$user || !$user->can($permission)) {
+        if (! $user || ! $user->can($permission)) {
             throw new AuthorizationException('Vous n\'avez pas l\'autorisation nécessaire pour cette opération comptable.');
         }
     }
 
-    private function forCurrentEntite(?User $user = null): \Illuminate\Database\Eloquent\Builder
+    private function forCurrentEntite(?User $user = null): Builder
     {
         $user ??= auth()->user();
 
-        if (!$user?->entite_id) {
+        if (! $user?->entite_id) {
             throw new AuthorizationException('Une entité active est requise pour cette opération comptable.');
         }
 

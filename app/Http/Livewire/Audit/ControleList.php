@@ -26,9 +26,7 @@ class ControleList extends Component
     }
 
     #[On('controle-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function delete($id): void
     {
@@ -44,8 +42,8 @@ class ControleList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('description', 'like', '%' . $this->search . '%')
-                  ->orWhere('resultat', 'like', '%' . $this->search . '%');
+                $q->where('description', 'like', '%'.$this->search.'%')
+                    ->orWhere('resultat', 'like', '%'.$this->search.'%');
             });
         }
 

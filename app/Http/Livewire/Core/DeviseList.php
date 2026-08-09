@@ -21,9 +21,7 @@ class DeviseList extends Component
     }
 
     #[On('devise-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function delete($id): void
     {
@@ -39,8 +37,8 @@ class DeviseList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('code', 'like', '%' . $this->search . '%')
-                  ->orWhere('nom', 'like', '%' . $this->search . '%');
+                $q->where('code', 'like', '%'.$this->search.'%')
+                    ->orWhere('nom', 'like', '%'.$this->search.'%');
             });
         }
 

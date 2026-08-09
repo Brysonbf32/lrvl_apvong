@@ -5,6 +5,8 @@ namespace App\Http\Livewire\RH;
 use App\Domain\RH\Models\Conge;
 use App\Domain\RH\Models\Employe;
 use App\Domain\RH\Models\TypeConge;
+use App\Services\AuditService;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -20,10 +22,6 @@ class CongeForm extends Component
 
     public string $date_fin = '';
 
-    public string $nb_jours = '';
-
-    public string $statut = 'EN_ATTENTE';
-
     public bool $showModal = false;
 
     protected $rules = [
@@ -31,9 +29,32 @@ class CongeForm extends Component
         'type_conge_id' => 'required|exists:types_conges,id',
         'date_debut' => 'required|date',
         'date_fin' => 'required|date|after_or_equal:date_debut',
-        'nb_jours' => 'required|numeric|min:0.5',
-        'statut' => 'required|in:EN_ATTENTE,APPROUVE,REFUSE',
     ];
+
+    protected $validationAttributes = [
+        'employe_id' => 'employé',
+        'type_conge_id' => 'type de congé',
+        'date_debut' => 'date de début',
+        'date_fin' => 'date de fin',
+    ];
+
+    #[Computed(persist: false)]
+    public function joursCalcules(): float
+    {
+        return Conge::calculerJours($this->date_debut, $this->date_fin);
+    }
+
+    #[Computed(persist: false)]
+    public function employes()
+    {
+        return Employe::orderBy('nom')->orderBy('prenom')->get();
+    }
+
+    #[Computed(persist: false)]
+    public function typesConge()
+    {
+        return TypeConge::orderBy('nom')->get();
+    }
 
     #[On('openCongeForm')]
     public function openCreate(): void
@@ -51,8 +72,6 @@ class CongeForm extends Component
         $this->type_conge_id = (string) $conge->type_conge_id;
         $this->date_debut = $conge->date_debut?->format('Y-m-d') ?? '';
         $this->date_fin = $conge->date_fin?->format('Y-m-d') ?? '';
-        $this->nb_jours = (string) $conge->nb_jours;
-        $this->statut = $conge->statut;
         $this->resetErrorBag();
         $this->showModal = true;
     }
@@ -64,42 +83,52 @@ class CongeForm extends Component
         $this->type_conge_id = '';
         $this->date_debut = '';
         $this->date_fin = '';
-        $this->nb_jours = '';
-        $this->statut = 'EN_ATTENTE';
         $this->resetErrorBag();
+    }
+
+    public function updatedDateDebut(): void
+    {
+        $this->resetErrorBag('date_fin');
+    }
+
+    public function updatedDateFin(): void
+    {
+        $this->resetErrorBag('date_fin');
     }
 
     public function save(): void
     {
         $this->validate();
 
+        // Le nombre de jours est toujours calculé automatiquement (week-ends + fériés Gabon exclus)
         $data = [
             'employe_id' => $this->employe_id,
             'type_conge_id' => $this->type_conge_id,
             'date_debut' => $this->date_debut,
             'date_fin' => $this->date_fin,
-            'nb_jours' => $this->nb_jours,
-            'statut' => $this->statut,
+            'nb_jours' => Conge::calculerJours($this->date_debut, $this->date_fin),
         ];
 
         if ($this->conge_id) {
             $conge = Conge::findOrFail($this->conge_id);
+            $old = $conge->toArray();
             $conge->update($data);
-            $message = 'Congé mis à jour avec succès.';
+            app(AuditService::class)->logUpdate($conge, $old, $conge->fresh()->toArray());
+            $message = 'Congé mis à jour avec succès. Jours calculés : '.number_format((float) $conge->nb_jours, 1, ',', ' ');
         } else {
-            Conge::create($data);
-            $message = 'Congé créé avec succès.';
+            $conge = Conge::create($data + ['statut' => 'EN_ATTENTE']);
+            app(AuditService::class)->logCreate($conge);
+            $message = 'Congé créé avec succès (en attente). Jours calculés : '.number_format((float) $conge->nb_jours, 1, ',', ' ');
         }
 
         $this->showModal = false;
+        $this->resetForm();
         $this->dispatch('congeSaved');
         $this->dispatch('notify', type: 'success', message: $message);
     }
 
     public function render()
     {
-        $employes = Employe::orderBy('nom')->orderBy('prenom')->get();
-        $typesConge = TypeConge::orderBy('nom')->get();
-        return view('livewire.rh.conge-form', compact('employes', 'typesConge'));
+        return view('livewire.rh.conge-form');
     }
 }

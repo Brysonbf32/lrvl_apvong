@@ -15,6 +15,7 @@ class PaiementSalaire extends Model
     protected $table = 'paiements_salaires';
 
     protected string $referenceEntity = 'paiement_salaire';
+
     protected string $referenceColumn = 'reference';
 
     protected $fillable = [

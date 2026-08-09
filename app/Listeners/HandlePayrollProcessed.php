@@ -23,7 +23,7 @@ class HandlePayrollProcessed
             'action' => 'PAIE_PERIODE',
             'description' => "Paie période {$event->period}",
             'montant' => $event->totalGross,
-            'date_operation' => $event->period . '-01',
+            'date_operation' => $event->period.'-01',
             'source_type' => 'payroll',
             'source_id' => $event->payrollId,
             'user_id' => $event->userId,

@@ -7,13 +7,9 @@ namespace App\Domain\Tresorerie\Models;
 use App\Domain\Core\Models\Devise;
 use App\Domain\Core\Models\Entite;
 use App\Domain\RH\Models\Employe;
-use App\Domain\Tresorerie\Models\MouvementTresorerie;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class Caisse extends Model
 {
@@ -106,8 +102,8 @@ class Caisse extends Model
     public function updateSolde(): void
     {
         $faId = (int) ($this->financialAccount()?->id ?? 0);
-        $entrees = "CASE WHEN type_mouvement = '" . MouvementTresorerie::TYPE_ENCASHMENT . "'" . ($faId ? " OR (type_mouvement = '" . MouvementTresorerie::TYPE_TRANSFER . "' AND financial_account_dest_id = {$faId})" : '') . " THEN montant ELSE 0 END";
-        $sorties = "CASE WHEN type_mouvement = '" . MouvementTresorerie::TYPE_DISBURSEMENT . "'" . ($faId ? " OR (type_mouvement = '" . MouvementTresorerie::TYPE_TRANSFER . "' AND financial_account_id = {$faId})" : '') . " THEN montant ELSE 0 END";
+        $entrees = "CASE WHEN type_mouvement = '".MouvementTresorerie::TYPE_ENCASHMENT."'".($faId ? " OR (type_mouvement = '".MouvementTresorerie::TYPE_TRANSFER."' AND financial_account_dest_id = {$faId})" : '').' THEN montant ELSE 0 END';
+        $sorties = "CASE WHEN type_mouvement = '".MouvementTresorerie::TYPE_DISBURSEMENT."'".($faId ? " OR (type_mouvement = '".MouvementTresorerie::TYPE_TRANSFER."' AND financial_account_id = {$faId})" : '').' THEN montant ELSE 0 END';
 
         $solde = (float) $this->mouvements()
             ->where('statut', 'valide')
@@ -135,11 +131,11 @@ class Caisse extends Model
     protected static function booted(): void
     {
         static::creating(function (self $caisse) {
-            if (!$caisse->code) {
+            if (! $caisse->code) {
                 $last = self::max('id') ?? 0;
-                $caisse->code = 'CAISSE-' . str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
+                $caisse->code = 'CAISSE-'.str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
             }
-            if (!$caisse->date_ouverture) {
+            if (! $caisse->date_ouverture) {
                 $caisse->date_ouverture = now();
             }
             if ($caisse->solde_ouverture === null) {

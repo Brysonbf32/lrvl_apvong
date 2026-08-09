@@ -10,7 +10,6 @@ use App\Domain\RH\Models\Employe;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\DB;
 
 class Banque extends Model
 {
@@ -89,8 +88,8 @@ class Banque extends Model
     public function updateSolde(): void
     {
         $faId = (int) ($this->financialAccount()?->id ?? 0);
-        $entrees = "CASE WHEN type_mouvement = '" . MouvementTresorerie::TYPE_ENCASHMENT . "'" . ($faId ? " OR (type_mouvement = '" . MouvementTresorerie::TYPE_TRANSFER . "' AND financial_account_dest_id = {$faId})" : '') . " THEN montant ELSE 0 END";
-        $sorties = "CASE WHEN type_mouvement = '" . MouvementTresorerie::TYPE_DISBURSEMENT . "'" . ($faId ? " OR (type_mouvement = '" . MouvementTresorerie::TYPE_TRANSFER . "' AND financial_account_id = {$faId})" : '') . " THEN montant ELSE 0 END";
+        $entrees = "CASE WHEN type_mouvement = '".MouvementTresorerie::TYPE_ENCASHMENT."'".($faId ? " OR (type_mouvement = '".MouvementTresorerie::TYPE_TRANSFER."' AND financial_account_dest_id = {$faId})" : '').' THEN montant ELSE 0 END';
+        $sorties = "CASE WHEN type_mouvement = '".MouvementTresorerie::TYPE_DISBURSEMENT."'".($faId ? " OR (type_mouvement = '".MouvementTresorerie::TYPE_TRANSFER."' AND financial_account_id = {$faId})" : '').' THEN montant ELSE 0 END';
 
         $solde = (float) $this->mouvements()
             ->where('statut', 'valide')
@@ -113,11 +112,11 @@ class Banque extends Model
     protected static function booted(): void
     {
         static::creating(function (self $banque) {
-            if (!$banque->code) {
+            if (! $banque->code) {
                 $last = self::max('id') ?? 0;
-                $banque->code = 'BQ-' . str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
+                $banque->code = 'BQ-'.str_pad((string) ($last + 1), 4, '0', STR_PAD_LEFT);
             }
-            if (!$banque->date_ouverture) {
+            if (! $banque->date_ouverture) {
                 $banque->date_ouverture = now();
             }
             if ($banque->solde_ouverture === null) {

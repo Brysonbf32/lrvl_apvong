@@ -4,10 +4,27 @@
             <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Départements</h1>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Gestion des départements</p>
         </div>
-        <button wire:click="$dispatch('openDepartementForm')" class="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            Nouveau Département
-        </button>
+        @can('rh.departement.creer')
+            <button wire:click="$dispatch('openDepartementForm')" class="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Nouveau Département
+            </button>
+        @endcan
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4">
+            <p class="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">Total départements</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ $totalDepartements }}</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4">
+            <p class="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">Départements actifs</p>
+            <p class="mt-1 text-2xl font-bold text-green-600 dark:text-green-400">{{ $totalActifs }}</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4">
+            <p class="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">Budget annuel total</p>
+            <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($budgetTotal, 2, ',', ' ') }} MAD</p>
+        </div>
     </div>
 
     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
@@ -15,8 +32,14 @@
             <div class="flex flex-col sm:flex-row gap-3">
                 <div class="relative flex-1">
                     <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                    <input type="text" wire:model.live.debounce.300ms="search" placeholder="Rechercher par nom..." class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <input type="text" wire:model.live.debounce.300ms="search" placeholder="Rechercher par nom ou code..." class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                 </div>
+                <select wire:model.live="selectedStatut" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">Tous les statuts</option>
+                    @foreach ($statuts as $statut)
+                        <option value="{{ $statut }}">{{ $statut === 'ACTIF' ? 'Actif' : 'Inactif' }}</option>
+                    @endforeach
+                </select>
             </div>
         </div>
 
@@ -30,27 +53,50 @@
                 <table class="w-full text-sm">
                     <thead class="bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 text-xs uppercase tracking-wider">
                         <tr>
+                            <th class="px-4 py-3 text-left font-medium">Code</th>
                             <th class="px-4 py-3 text-left font-medium">Nom</th>
-                            <th class="px-4 py-3 text-left font-medium">Responsable</th>
+                            <th class="px-4 py-3 text-left font-medium">Chef du département</th>
                             <th class="px-4 py-3 text-center font-medium">Postes</th>
                             <th class="px-4 py-3 text-center font-medium">Employés</th>
+                            <th class="px-4 py-3 text-right font-medium">Budget annuel</th>
+                            <th class="px-4 py-3 text-center font-medium">Statut</th>
                             <th class="px-4 py-3 text-right font-medium">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                         @foreach ($departements as $departement)
                             <tr wire:key="departement-{{ $departement->id }}" class="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
-                                <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">{{ $departement->nom }}</td>
-                                <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ $departement->responsable?->nom ?? '—' }}</td>
+                                <td class="px-4 py-3">
+                                    <span class="inline-flex px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-mono text-xs font-semibold">{{ $departement->code }}</span>
+                                </td>
+                                <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
+                                    {{ $departement->nom }}
+                                    @if ($departement->description)
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-xs">{{ $departement->description }}</p>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ $departement->responsable ? trim($departement->responsable->nom.' '.$departement->responsable->prenom) : '—' }}</td>
                                 <td class="px-4 py-3 text-center text-gray-900 dark:text-gray-100">{{ $departement->postes_count }}</td>
                                 <td class="px-4 py-3 text-center text-gray-900 dark:text-gray-100">{{ $departement->employes_count }}</td>
-                                <td class="px-4 py-3 text-right">
-                                    <button wire:click="$dispatch('openEditDepartement', { id: {{ $departement->id }} })" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-200 font-medium text-sm mr-3">
-                                        Modifier
-                                    </button>
-                                    <button wire:click="delete({{ $departement->id }})" wire:confirm="Supprimer ce département ?" class="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200 font-medium text-sm">
-                                        Supprimer
-                                    </button>
+                                <td class="px-4 py-3 text-right text-gray-600 dark:text-gray-400">{{ $departement->budget_annuel !== null ? number_format((float) $departement->budget_annuel, 2, ',', ' ').' MAD' : '—' }}</td>
+                                <td class="px-4 py-3 text-center">
+                                    @if ($departement->statut === 'ACTIF')
+                                        <span class="inline-flex px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 text-xs font-medium">Actif</span>
+                                    @else
+                                        <span class="inline-flex px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs font-medium">Inactif</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                    @can('rh.departement.modifier')
+                                        <button wire:click="$dispatch('openEditDepartement', { id: {{ $departement->id }} })" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-200 font-medium text-sm mr-3">
+                                            Modifier
+                                        </button>
+                                    @endcan
+                                    @can('rh.departement.supprimer')
+                                        <button wire:click="delete({{ $departement->id }})" wire:confirm="Supprimer ce département ?" class="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-200 font-medium text-sm">
+                                            Supprimer
+                                        </button>
+                                    @endcan
                                 </td>
                             </tr>
                         @endforeach

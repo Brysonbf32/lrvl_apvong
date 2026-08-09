@@ -33,14 +33,48 @@ class FinancialPosting extends Model
         ];
     }
 
-    public function postingRule(): BelongsTo { return $this->belongsTo(PostingRule::class); }
-    public function source(): MorphTo { return $this->morphs(); }
-    public function creePar(): BelongsTo { return $this->belongsTo(User::class, 'cree_par'); }
-    public function validePar(): BelongsTo { return $this->belongsTo(User::class, 'valide_par'); }
-    public function lines(): HasMany { return $this->hasMany(PostingLine::class, 'financial_posting_id'); }
-    public function budgetControls(): HasMany { return $this->hasMany(BudgetControl::class, 'financial_posting_id'); }
+    public function postingRule(): BelongsTo
+    {
+        return $this->belongsTo(PostingRule::class);
+    }
 
-    public function scopeModule($q, string $module) { return $q->where('module', $module); }
-    public function scopeStatut($q, string $statut) { return $q->where('statut', $statut); }
-    public function scopePeriode($q, $from, $to) { return $q->whereBetween('date_operation', [$from, $to]); }
+    public function source(): MorphTo
+    {
+        return $this->morphs();
+    }
+
+    public function creePar(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cree_par');
+    }
+
+    public function validePar(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'valide_par');
+    }
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(PostingLine::class, 'financial_posting_id');
+    }
+
+    public function budgetControls(): HasMany
+    {
+        return $this->hasMany(BudgetControl::class, 'financial_posting_id');
+    }
+
+    public function scopeModule($q, string $module)
+    {
+        return $q->where('module', $module);
+    }
+
+    public function scopeStatut($q, string $statut)
+    {
+        return $q->where('statut', $statut);
+    }
+
+    public function scopePeriode($q, $from, $to)
+    {
+        return $q->whereBetween('date_operation', [$from, $to]);
+    }
 }

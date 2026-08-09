@@ -11,9 +11,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentTresorerieController
 {
-    public function __construct(private DocumentPdfService $pdf)
-    {
-    }
+    public function __construct(private DocumentPdfService $pdf) {}
 
     /**
      * Télécharge un reçu/bon PDF pour un mouvement de trésorerie.
@@ -27,7 +25,7 @@ class DocumentTresorerieController
             ? 'pdf.tresorerie.bon-decaissement'
             : 'pdf.tresorerie.recu-encaissement';
 
-        $reference = $mouvement->reference_number ?? ('MVT-' . $mouvement->id);
+        $reference = $mouvement->reference_number ?? ('MVT-'.$mouvement->id);
 
         return $this->pdf->telecharger(
             $template,

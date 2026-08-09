@@ -13,6 +13,7 @@ class EvaluationList extends Component
     use WithPagination;
 
     public string $search = '';
+
     public string $selectedPeriode = '';
 
     protected $queryString = ['search', 'selectedPeriode'];
@@ -49,8 +50,8 @@ class EvaluationList extends Component
     public function render()
     {
         $query = Evaluation::with(['employe', 'evaluateur'])
-            ->when($this->search, fn($q) => $q->whereHas('employe', fn($q) => $q->where('nom', 'like', '%' . $this->search . '%')->orWhere('prenom', 'like', '%' . $this->search . '%')))
-            ->when($this->selectedPeriode, fn($q) => $q->where('periode', $this->selectedPeriode))
+            ->when($this->search, fn ($q) => $q->whereHas('employe', fn ($q) => $q->where('nom', 'like', '%'.$this->search.'%')->orWhere('prenom', 'like', '%'.$this->search.'%')))
+            ->when($this->selectedPeriode, fn ($q) => $q->where('periode', $this->selectedPeriode))
             ->orderBy('date_evaluation', 'desc');
 
         $evaluations = $query->paginate(10);

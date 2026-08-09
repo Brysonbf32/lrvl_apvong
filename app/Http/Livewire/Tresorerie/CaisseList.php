@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Tresorerie;
 
 use App\Domain\Tresorerie\Models\Caisse;
+use App\Domain\Tresorerie\Models\MouvementTresorerie;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -33,18 +34,17 @@ class CaisseList extends Component
     }
 
     #[On('caisse-saved')]
-    public function refreshList(): void
-    {
-    }
+    public function refreshList(): void {}
 
     public function delete($id): void
     {
         $caisse = Caisse::findOrFail($id);
 
-        $mouvementsCount = \App\Domain\Tresorerie\Models\MouvementTresorerie::where('caisse_id', $id)->count();
+        $mouvementsCount = MouvementTresorerie::where('caisse_id', $id)->count();
         if ($mouvementsCount > 0) {
             $this->dispatch('notify', type: 'error',
                 message: "Impossible de supprimer cette caisse : {$mouvementsCount} mouvement(s) de trésorerie y sont liés. Désactivez-la plutôt via le statut.");
+
             return;
         }
 
@@ -58,7 +58,7 @@ class CaisseList extends Component
 
         if ($this->search) {
             $query->where(function ($q) {
-                $q->where('nom', 'like', '%' . $this->search . '%');
+                $q->where('nom', 'like', '%'.$this->search.'%');
             });
         }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\ExerciceComptable;
+use App\Domain\Core\Models\Entite;
 use App\Services\ExerciceComptableService;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -84,10 +85,10 @@ class ExerciceComptableList extends Component
             ->where('entite_id', $user->entite_id)
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
-                    $q->where('annee', 'like', '%' . $this->search . '%')
-                      ->orWhereHas('entite', function ($q2) {
-                          $q2->where('nom', 'like', '%' . $this->search . '%');
-                      });
+                    $q->where('annee', 'like', '%'.$this->search.'%')
+                        ->orWhereHas('entite', function ($q2) {
+                            $q2->where('nom', 'like', '%'.$this->search.'%');
+                        });
                 });
             })
             ->when($this->selectedEntite, function ($query) {
@@ -100,7 +101,7 @@ class ExerciceComptableList extends Component
         $exercices = $query->orderBy($this->sortField, $this->sortDirection)
             ->paginate(15);
 
-        $entites = \App\Domain\Core\Models\Entite::whereKey($user->entite_id)->get();
+        $entites = Entite::whereKey($user->entite_id)->get();
         $statuts = ['OUVERT', 'CLOTURE', 'EN_COURS'];
 
         return view('livewire.comptabilite.exercice-comptable-list', [

@@ -104,6 +104,7 @@ class MissionAuditForm extends Component
     public function render()
     {
         $auditeurs = User::orderBy('nom')->get();
+
         return view('livewire.audit.mission-audit-form', compact('auditeurs'));
     }
 }

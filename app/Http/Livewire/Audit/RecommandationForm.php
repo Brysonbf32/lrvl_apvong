@@ -102,6 +102,7 @@ class RecommandationForm extends Component
         $missions = MissionAudit::orderBy('titre')->get();
         $anomalies = Anomalie::orderBy('description')->get();
         $responsables = User::orderBy('nom')->get();
+
         return view('livewire.audit.recommandation-form', compact('missions', 'anomalies', 'responsables'));
     }
 }

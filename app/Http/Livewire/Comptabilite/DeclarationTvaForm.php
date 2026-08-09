@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Comptabilite;
 
 use App\Domain\Comptabilite\Models\DeclarationTva;
+use App\Services\ComptabiliteService;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -50,6 +51,7 @@ class DeclarationTvaForm extends Component
         $declaration = DeclarationTva::where('entite_id', $user->entite_id)->findOrFail($id);
         if ($declaration->statut !== 'BROUILLON') {
             $this->dispatch('notify', type: 'error', message: 'Seule une déclaration brouillon peut être modifiée.');
+
             return;
         }
         $this->declaration_id = $declaration->id;
@@ -83,10 +85,10 @@ class DeclarationTvaForm extends Component
     {
         abort_unless(auth()->user()?->can('compabilite.tva.declarer') && auth()->user()->entite_id, 403);
 
-        $from = $this->periode ? $this->periode . '-01' : null;
-        $to = $this->periode ? date('Y-m-t', strtotime($this->periode . '-01')) : null;
+        $from = $this->periode ? $this->periode.'-01' : null;
+        $to = $this->periode ? date('Y-m-t', strtotime($this->periode.'-01')) : null;
 
-        $tva = app(\App\Services\ComptabiliteService::class)->tva(null, $from, $to);
+        $tva = app(ComptabiliteService::class)->tva(null, $from, $to);
 
         $this->montant_collectee = number_format($tva['collectee'], 2, '.', '');
         $this->montant_deductible = number_format($tva['deductible'], 2, '.', '');
@@ -118,6 +120,7 @@ class DeclarationTvaForm extends Component
             $declaration = DeclarationTva::where('entite_id', $user->entite_id)->findOrFail($this->declaration_id);
             if ($declaration->statut !== 'BROUILLON') {
                 $this->dispatch('notify', type: 'error', message: 'Seule une déclaration brouillon peut être modifiée.');
+
                 return;
             }
             $declaration->update($data);

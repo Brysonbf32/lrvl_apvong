@@ -106,6 +106,7 @@ class EvaluationForm extends Component
     {
         $employes = Employe::orderBy('nom')->orderBy('prenom')->get();
         $evaluateurs = User::orderBy('nom')->orderBy('prenom')->get();
+
         return view('livewire.rh.evaluation-form', compact('employes', 'evaluateurs'));
     }
 }
