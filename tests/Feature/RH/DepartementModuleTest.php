@@ -101,7 +101,7 @@ class DepartementModuleTest extends TestCase
 
     public function test_code_unique(): void
     {
-        $existant = Departement::firstOrFail();
+        $existant = Departement::create(array_merge($this->baseData(), ['entite_id' => 1]));
         $data = $this->baseData();
         $data['code'] = $existant->code;
 
@@ -180,6 +180,10 @@ class DepartementModuleTest extends TestCase
 
     public function test_recherche_par_code(): void
     {
+        $data = $this->baseData();
+        $data['code'] = 'LOGISTIQUE';
+        Departement::create(array_merge($data, ['entite_id' => 1]));
+
         $liste = Livewire::actingAs($this->admin())
             ->test(DepartementList::class)
             ->set('search', 'LOGISTIQUE');

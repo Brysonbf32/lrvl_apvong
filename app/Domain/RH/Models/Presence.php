@@ -14,6 +14,7 @@ class Presence extends Model
         'date_jour',
         'heure_arrivee',
         'heure_depart',
+        'heures_sup',
         'statut',
     ];
 
@@ -21,6 +22,7 @@ class Presence extends Model
     {
         return [
             'date_jour' => 'date',
+            'heures_sup' => 'decimal:2',
         ];
     }
 

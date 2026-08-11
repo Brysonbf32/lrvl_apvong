@@ -13,12 +13,14 @@ class TypeConge extends Model
         'nom',
         'nb_jours_par_an',
         'solde_reportable',
+        'paye',
     ];
 
     protected function casts(): array
     {
         return [
             'solde_reportable' => 'boolean',
+            'paye' => 'boolean',
         ];
     }
 

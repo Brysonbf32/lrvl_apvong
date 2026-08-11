@@ -27,6 +27,8 @@ class ContratForm extends Component
 
     public string $salaire = '';
 
+    public string $temps_travail = '';
+
     public string $statut = 'ACTIF';
 
     public $fichier = null;
@@ -41,6 +43,7 @@ class ContratForm extends Component
             'date_debut' => 'required|date',
             'date_fin' => 'nullable|date|after_or_equal:date_debut',
             'salaire' => 'required|numeric|min:0',
+            'temps_travail' => 'nullable|numeric|min:0|max:168',
             'statut' => 'required|in:ACTIF,TERMINE,RESILIE',
             'fichier' => 'nullable|file|max:10240|mimes:pdf,doc,docx',
         ];
@@ -52,6 +55,7 @@ class ContratForm extends Component
         'date_debut' => 'date de début',
         'date_fin' => 'date de fin',
         'salaire' => 'salaire',
+        'temps_travail' => 'temps de travail',
     ];
 
     #[Computed(persist: false)]
@@ -77,6 +81,7 @@ class ContratForm extends Component
         $this->date_debut = $contrat->date_debut?->format('Y-m-d') ?? '';
         $this->date_fin = $contrat->date_fin?->format('Y-m-d') ?? '';
         $this->salaire = (string) $contrat->salaire;
+        $this->temps_travail = $contrat->temps_travail !== null ? (string) $contrat->temps_travail : '';
         $this->statut = $contrat->statut;
         $this->resetErrorBag();
         $this->showModal = true;
@@ -90,6 +95,7 @@ class ContratForm extends Component
         $this->date_debut = '';
         $this->date_fin = '';
         $this->salaire = '';
+        $this->temps_travail = '';
         $this->statut = 'ACTIF';
         $this->fichier = null;
         $this->resetErrorBag();
@@ -105,6 +111,7 @@ class ContratForm extends Component
             'date_debut' => $this->date_debut,
             'date_fin' => $this->date_fin ?: null,
             'salaire' => $this->salaire,
+            'temps_travail' => $this->temps_travail !== '' ? $this->temps_travail : null,
             'statut' => $this->statut,
         ];
 

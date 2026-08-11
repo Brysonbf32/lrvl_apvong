@@ -55,14 +55,21 @@ use App\Http\Livewire\Immobilisations\ImmobilisationForm;
 use App\Http\Livewire\Immobilisations\ImmobilisationList;
 use App\Http\Livewire\Immobilisations\MaintenanceList;
 use App\Http\Livewire\Immobilisations\ReparationForm;
-use App\Http\Livewire\Paie\BulletinPaieForm;
 use App\Http\Livewire\Paie\BulletinPaieList;
+use App\Http\Livewire\Paie\BulletinPaieTabs;
+use App\Http\Livewire\Paie\CalculPaieWorkspace;
 use App\Http\Livewire\Paie\CloturePaieForm;
 use App\Http\Livewire\Paie\CloturePaieList;
 use App\Http\Livewire\Paie\PaieDashboard;
 use App\Http\Livewire\Paie\PaiementSalaireForm;
+use App\Http\Livewire\Paie\PaiementSalaireList;
+use App\Http\Livewire\Paie\ParametrePaieList;
+use App\Http\Livewire\Paie\PeriodePaieForm;
+use App\Http\Livewire\Paie\PeriodePaieList;
 use App\Http\Livewire\Paie\PrimeForm;
 use App\Http\Livewire\Paie\PrimeList;
+use App\Http\Livewire\Paie\AvancePretForm;
+use App\Http\Livewire\Paie\AvancePretList;
 use App\Http\Livewire\Rapports\EtatFinancierList;
 use App\Http\Livewire\Rapports\ExportExcel;
 use App\Http\Livewire\Rapports\ExportPdf;
@@ -84,6 +91,8 @@ use App\Http\Livewire\RH\PosteForm;
 use App\Http\Livewire\RH\PosteList;
 use App\Http\Livewire\RH\PresenceForm;
 use App\Http\Livewire\RH\PresenceList;
+use App\Http\Livewire\RH\RepartitionForm;
+use App\Http\Livewire\RH\RepartitionList;
 use App\Http\Livewire\RH\RhDocumentList;
 use App\Http\Livewire\RH\RhRapportList;
 use App\Http\Livewire\RH\RhDashboard;
@@ -159,11 +168,29 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(DepreciationService::class);
     }
 
+    private function registerMigrationPaths(): void
+    {
+        $migrator = $this->app['migrator'];
+
+        foreach ([
+            'audit',
+            'comptabilite',
+            'immobilisations',
+            'paie',
+            'rh',
+            'tresorerie',
+        ] as $module) {
+            $migrator->path(database_path("migrations/{$module}"));
+        }
+    }
+
     /**
      * Bootstrap any application services.
      */
     public function boot(): void
     {
+        $this->registerMigrationPaths();
+
         $events = $this->app->make('events');
         $events->listen(CashReceived::class, HandleCashReceived::class);
         $events->listen(CashPaid::class, HandleCashPaid::class);
@@ -234,6 +261,8 @@ class AppServiceProvider extends ServiceProvider
         Livewire::component('rh.contrat-form', ContratForm::class);
         Livewire::component('rh.rh-document-list', RhDocumentList::class);
         Livewire::component('rh.rh-rapport-list', RhRapportList::class);
+        Livewire::component('rh.repartition-list', RepartitionList::class);
+        Livewire::component('rh.repartition-form', RepartitionForm::class);
         Livewire::component('immobilisations.immobilisation-list', ImmobilisationList::class);
         Livewire::component('immobilisations.immobilisation-form', ImmobilisationForm::class);
         Livewire::component('immobilisations.immobilisation-detail', ImmobilisationDetail::class);
@@ -246,13 +275,20 @@ class AppServiceProvider extends ServiceProvider
         Livewire::component('immobilisations.cession-form', CessionForm::class);
 
         Livewire::component('paie.paie-dashboard', PaieDashboard::class);
+        Livewire::component('paie.bulletin-paie-tabs', BulletinPaieTabs::class);
+        Livewire::component('paie.calcul-paie-workspace', CalculPaieWorkspace::class);
         Livewire::component('paie.bulletin-paie-list', BulletinPaieList::class);
-        Livewire::component('paie.bulletin-paie-form', BulletinPaieForm::class);
         Livewire::component('paie.prime-list', PrimeList::class);
         Livewire::component('paie.prime-form', PrimeForm::class);
+        Livewire::component('paie.paiement-salaire-list', PaiementSalaireList::class);
         Livewire::component('paie.paiement-salaire-form', PaiementSalaireForm::class);
         Livewire::component('paie.cloture-paie-list', CloturePaieList::class);
         Livewire::component('paie.cloture-paie-form', CloturePaieForm::class);
+        Livewire::component('paie.periode-paie-list', PeriodePaieList::class);
+        Livewire::component('paie.periode-paie-form', PeriodePaieForm::class);
+        Livewire::component('paie.parametre-paie-list', ParametrePaieList::class);
+        Livewire::component('paie.avance-pret-list', AvancePretList::class);
+        Livewire::component('paie.avance-pret-form', AvancePretForm::class);
 
         // Core / Paramètres
         Livewire::component('core.dashboard', Dashboard::class);

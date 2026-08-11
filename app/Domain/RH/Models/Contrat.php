@@ -16,6 +16,7 @@ class Contrat extends Model
         'date_debut',
         'date_fin',
         'salaire',
+        'temps_travail',
         'statut',
         'document_id',
     ];
@@ -26,6 +27,7 @@ class Contrat extends Model
             'date_debut' => 'date',
             'date_fin' => 'date',
             'salaire' => 'decimal:2',
+            'temps_travail' => 'decimal:2',
         ];
     }
 

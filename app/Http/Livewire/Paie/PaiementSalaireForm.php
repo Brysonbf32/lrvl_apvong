@@ -38,10 +38,10 @@ class PaiementSalaireForm extends Component
     protected $rules = [
         'bulletin_id' => 'required|exists:bulletins_paie,id',
         'date_paiement' => 'required|date',
-        'mode_paiement' => 'required|string|in:VIREMENT,CHEQUE,ESPECES',
+        'mode_paiement' => 'required|string|in:BANQUE,MOBILE_MONEY,ESPECES,VIREMENT,CHEQUE',
         'reference' => 'nullable|string|max:100',
         'statut' => 'required|string|in:EFFECTUE,EN_ATTENTE,ECHOUE',
-        'financial_account_id' => 'nullable|exists:financial_accounts,id',
+        'financial_account_id' => 'required_if:statut,EFFECTUE|exists:financial_accounts,id',
     ];
 
     protected $validationAttributes = [
@@ -94,21 +94,44 @@ class PaiementSalaireForm extends Component
     #[Computed(persist: false)]
     public function soldeInsuffisant(): bool
     {
-        if (! $this->estEffectue) {
+        if (! $this->estEffectue || $this->salaireNet <= 0) {
             return false;
         }
-        $net = $this->salaireNet;
-        if ($net <= 0) {
+
+        if (! $this->financial_account_id) {
             return false;
         }
-        if ($this->financial_account_id) {
-            $this->balanceAccountId = $this->financial_account_id;
-            unset($this->soldeCompte);
 
-            return $net > $this->soldeCompte;
+        $this->balanceAccountId = $this->financial_account_id;
+        unset($this->soldeDisponibleCompte);
+
+        return $this->salaireNet > $this->soldeDisponibleCompte;
+    }
+
+    #[Computed(persist: false)]
+    public function soldeApresPaiement(): float
+    {
+        if (! $this->financial_account_id) {
+            return 0;
         }
 
-        return false;
+        $this->balanceAccountId = $this->financial_account_id;
+        unset($this->soldeDisponibleCompte);
+
+        return max(0, $this->soldeDisponibleCompte - $this->salaireNet);
+    }
+
+    #[Computed(persist: false)]
+    public function comptesFiltres(): \Illuminate\Support\Collection
+    {
+        $types = in_array($this->mode_paiement, ['BANQUE', 'VIREMENT', 'CHEQUE'], true)
+            ? [FinancialAccount::TYPE_BANK]
+            : [FinancialAccount::TYPE_CASH];
+
+        return FinancialAccount::where('statut', 'ACTIVE')
+            ->whereIn('type', $types)
+            ->orderBy('nom')
+            ->get();
     }
 
     #[Computed(persist: false)]
@@ -132,9 +155,27 @@ class PaiementSalaireForm extends Component
     public function openCreate($bulletinId = null): void
     {
         $this->resetForm();
+
         if ($bulletinId) {
-            $this->bulletin_id = $bulletinId;
+            $bulletin = BulletinPaie::with('employe')->find($bulletinId);
+
+            if (! $bulletin || ! in_array($bulletin->statut, ['VALIDE', 'PAYE'], true)) {
+                $this->dispatch('notify', type: 'error', message: 'Seuls les bulletins validés peuvent être payés.');
+
+                return;
+            }
+
+            if ($bulletin->estPaye() || PaiementSalaire::where('bulletin_id', $bulletin->id)->exists()) {
+                $this->dispatch('notify', type: 'error', message: 'Un paiement existe déjà pour ce bulletin.');
+
+                return;
+            }
+
+            $this->bulletin_id = $bulletin->id;
+            $this->mode_paiement = $bulletin->employe?->mode_paiement ?? '';
+            $this->financial_account_id = $bulletin->employe?->compte_financier_id ?: null;
         }
+
         $this->showModal = true;
     }
 
@@ -176,6 +217,18 @@ class PaiementSalaireForm extends Component
             return;
         }
 
+        if ($this->bulletin && ! in_array($this->bulletin->statut, ['VALIDE', 'PAYE'], true)) {
+            $this->dispatch('notify', type: 'error', message: 'Seuls les bulletins validés peuvent être payés.');
+
+            return;
+        }
+
+        if ($this->estEffectue && $this->bulletin?->estPaye()) {
+            $this->dispatch('notify', type: 'error', message: 'Ce bulletin a déjà été payé.');
+
+            return;
+        }
+
         if ($this->soldeInsuffisant) {
             $this->dispatch('notify', type: 'error', message: 'Solde du compte insuffisant pour ce paiement de '.usd($this->salaireNet).'.');
 
@@ -201,41 +254,89 @@ class PaiementSalaireForm extends Component
             return;
         }
 
-        DB::transaction(function () {
-            $data = [
-                'bulletin_id' => $this->bulletin_id,
-                'date_paiement' => $this->date_paiement,
-                'mode_paiement' => $this->mode_paiement,
-                'reference' => $this->reference ?: null,
-                'statut' => $this->statut,
-            ];
+        try {
+            DB::transaction(function () {
+                // Verrouillage optimiste : le bulletin est rechargé sous transaction
+                // pour empêcher tout double paiement concurrent.
+                $bulletin = BulletinPaie::with('employe')->lockForUpdate()->findOrFail($this->bulletin_id);
 
-            if ($this->paiement_id) {
-                $paiement = PaiementSalaire::findOrFail($this->paiement_id);
-                $oldStatut = $paiement->statut;
-                $paiement->update($data);
-                $message = 'Paiement mis à jour avec succès.';
-
-                if ($this->statut === 'EFFECTUE' && $oldStatut !== 'EFFECTUE') {
-                    $this->dispatchPayrollEvent($paiement);
+                if (! in_array($bulletin->statut, ['VALIDE', 'PAYE'], true)) {
+                    throw new \RuntimeException('Seuls les bulletins validés peuvent être payés.');
                 }
-            } else {
-                $paiement = PaiementSalaire::create($data);
-                $message = 'Paiement créé avec succès.';
 
                 if ($this->statut === 'EFFECTUE') {
+                    if ($bulletin->estPaye()) {
+                        throw new \RuntimeException('Ce bulletin a déjà été payé.');
+                    }
+
+                    if (PaiementSalaire::where('bulletin_id', $bulletin->id)->where('statut', 'EFFECTUE')->exists()) {
+                        throw new \RuntimeException('Un paiement effectué existe déjà pour ce bulletin.');
+                    }
+
+                    if (! $this->financial_account_id) {
+                        throw new \RuntimeException('Un compte de paiement est obligatoire pour un paiement effectué.');
+                    }
+
+                    // Re-vérification du solde côté serveur (anti TOCTOU) :
+                    // le moteur de posting la contrôle aussi (requires_balance_check).
+                    $compte = FinancialAccount::find($this->financial_account_id);
+
+                    if (! $compte || ! $compte->estSuffisant($this->salaireNet)) {
+                        throw new \RuntimeException('Solde du compte insuffisant pour ce paiement de '.usd($this->salaireNet).'.');
+                    }
+                }
+
+                $data = [
+                    'bulletin_id' => $bulletin->id,
+                    'employe_id' => $bulletin->employe_id,
+                    'periode' => $bulletin->periode,
+                    'montant' => $this->salaireNet,
+                    'financial_account_id' => $this->financial_account_id,
+                    'date_paiement' => $this->date_paiement,
+                    'mode_paiement' => $this->mode_paiement,
+                    'reference' => $this->reference ?: null,
+                    'statut' => $this->statut,
+                ];
+
+                $payroll = app(\App\Services\PayrollService::class);
+
+                if ($this->paiement_id) {
+                    $paiement = PaiementSalaire::findOrFail($this->paiement_id);
+                    $nouveau = false;
+                } else {
+                    // Réutilise un paiement en attente existant pour éviter la
+                    // duplication (index unique bulletin_id).
+                    $paiement = PaiementSalaire::where('bulletin_id', $bulletin->id)->first()
+                        ?: new PaiementSalaire(['bulletin_id' => $bulletin->id, 'cree_par' => auth()->id()]);
+                    $nouveau = ! $paiement->exists;
+                }
+
+                $oldStatut = $paiement->statut;
+
+                if ($oldStatut === 'EFFECTUE' && $this->statut !== 'EFFECTUE') {
+                    throw new \RuntimeException('Un paiement effectué ne peut pas être rétrogradé.');
+                }
+
+                $paiement->fill($data);
+                $paiement->save();
+
+                if ($this->statut === 'EFFECTUE' && $oldStatut !== 'EFFECTUE') {
+                    $paiement = $payroll->payerBulletin($paiement);
                     $this->dispatchPayrollEvent($paiement);
                 }
-            }
 
-            if ($this->statut === 'EFFECTUE') {
-                BulletinPaie::whereKey($this->bulletin_id)->where('statut', '!=', 'PAYE')->update(['statut' => 'PAYE']);
-            }
+                if ($this->statut === 'EFFECTUE') {
+                    BulletinPaie::whereKey($bulletin->id)->where('statut', '!=', 'PAYE')->update(['statut' => 'PAYE']);
+                }
 
-            $this->showModal = false;
-            $this->dispatch('paiement-salaire-saved');
-            $this->dispatch('notify', type: 'success', message: $message);
-        });
+                $this->showModal = false;
+                $this->dispatch('paiement-salaire-saved');
+                $this->dispatch('notify', type: 'success', message: $nouveau ? 'Paiement créé avec succès.' : 'Paiement mis à jour avec succès.');
+            });
+        } catch (\Throwable $e) {
+            $this->addError('bulletin_id', $e->getMessage());
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
     }
 
     private function dispatchPayrollEvent($paiement): void
@@ -255,8 +356,11 @@ class PaiementSalaireForm extends Component
 
     public function render()
     {
-        $bulletins = BulletinPaie::with('employe')->orderByDesc('id')->get();
-        $comptes = FinancialAccount::where('statut', 'ACTIVE')->orderBy('type')->orderBy('nom')->get();
+        $bulletins = BulletinPaie::with('employe')
+            ->whereIn('statut', ['VALIDE', 'PAYE'])
+            ->orderByDesc('id')
+            ->get();
+        $comptes = $this->comptesFiltres;
 
         return view('livewire.paie.paiement-salaire-form', compact('bulletins', 'comptes'));
     }

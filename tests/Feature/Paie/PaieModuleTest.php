@@ -5,11 +5,13 @@ namespace Tests\Feature\Paie;
 use App\Domain\Paie\Models\BulletinPaie;
 use App\Domain\Paie\Models\CloturePaie;
 use App\Domain\Paie\Models\PaiementSalaire;
-use App\Http\Livewire\Paie\BulletinPaieForm;
+use App\Domain\RH\Models\Employe;
+use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Http\Livewire\Paie\BulletinPaieList;
 use App\Http\Livewire\Paie\PaieDashboard;
 use App\Http\Livewire\Paie\PaiementSalaireForm;
 use App\Models\User;
+use App\Services\PayrollService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -62,28 +64,20 @@ class PaieModuleTest extends TestCase
         $this->assertArrayHasKey('labels', $component->get('paiementStatutDonnees'));
     }
 
-    public function test_creation_validation_et_paiement_du_bulletin(): void
+    public function test_validation_et_paiement_du_bulletin_calcule(): void
     {
         $admin = $this->admin();
 
-        $periode = now()->format('Y-m');
-
-        Livewire::actingAs($admin)
-            ->test(BulletinPaieForm::class)
-            ->call('openCreate')
-            ->set('employe_id', 1)
-            ->set('periode', $periode)
-            ->set('salaire_brut', '600.00')
-            ->set('total_gains', '600.00')
-            ->set('total_deductions', '100.00')
-            ->set('salaire_net', '500.00')
-            ->set('statut', 'BROUILLON')
-            ->call('save')
-            ->assertSet('showModal', false)
-            ->assertDispatched('bulletin-paie-saved');
-
-        $bulletin = BulletinPaie::where('employe_id', 1)->where('periode', $periode)->firstOrFail();
-        $this->assertSame('BROUILLON', $bulletin->statut);
+        $bulletin = BulletinPaie::create([
+            'employe_id' => 1,
+            'periode' => now()->format('Y-m'),
+            'salaire_brut' => 600.00,
+            'total_gains' => 600.00,
+            'total_deductions' => 100.00,
+            'charges_patronales' => 90.00,
+            'salaire_net' => 500.00,
+            'statut' => 'CALCULE',
+        ]);
 
         Livewire::actingAs($admin)
             ->test(BulletinPaieList::class)
@@ -92,12 +86,15 @@ class PaieModuleTest extends TestCase
 
         $this->assertSame('VALIDE', $bulletin->fresh()->statut);
 
+        $compte = FinancialAccount::findOrFail(1);
+        $mode = $compte->estCaisse() ? 'ESPECES' : 'BANQUE';
+
         Livewire::actingAs($admin)
             ->test(PaiementSalaireForm::class)
             ->call('openCreate', $bulletin->id)
             ->assertSet('bulletin_id', $bulletin->id)
             ->set('date_paiement', now()->toDateString())
-            ->set('mode_paiement', 'VIREMENT')
+            ->set('mode_paiement', $mode)
             ->set('financial_account_id', 1)
             ->set('statut', 'EFFECTUE')
             ->call('save')
@@ -138,7 +135,7 @@ class PaieModuleTest extends TestCase
         $this->assertSame('PAYE', $bulletin->fresh()->statut);
     }
 
-    public function test_periode_cloturee_bloque_la_creation_dun_bulletin(): void
+    public function test_periode_cloturee_bloque_le_calcul_dun_bulletin(): void
     {
         $admin = $this->admin();
         $periode = now()->subMonth()->format('Y-m');
@@ -149,21 +146,149 @@ class PaieModuleTest extends TestCase
             'cloture_par' => $admin->id,
         ]);
 
-        Livewire::actingAs($admin)
-            ->test(BulletinPaieForm::class)
-            ->call('openCreate')
-            ->set('employe_id', 2)
-            ->set('periode', $periode)
-            ->set('salaire_brut', '600.00')
-            ->set('salaire_net', '500.00')
-            ->call('save')
-            ->assertHasErrors('periode')
-            ->assertDispatched('notify', type: 'error');
+        $employe = Employe::findOrFail(1);
 
+        $bulletin = app(PayrollService::class)->enregistrerBulletin($employe, $periode);
+
+        $this->assertNull($bulletin);
         $this->assertDatabaseMissing('bulletins_paie', [
-            'employe_id' => 2,
+            'employe_id' => $employe->id,
             'periode' => $periode,
         ]);
+    }
+
+    public function test_paiement_bulletin_non_valide_est_refuse(): void
+    {
+        $admin = $this->admin();
+
+        $bulletin = BulletinPaie::create([
+            'employe_id' => 1,
+            'periode' => now()->format('Y-m'),
+            'salaire_brut' => 600.00,
+            'salaire_net' => 500.00,
+            'statut' => 'CALCULE',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(BulletinPaieList::class)
+            ->call('payer', $bulletin->id)
+            ->assertDispatched('notify', type: 'error');
+
+        Livewire::actingAs($admin)
+            ->test(PaiementSalaireForm::class)
+            ->call('openCreate', $bulletin->id)
+            ->assertDispatched('notify', type: 'error');
+
+        $this->assertDatabaseCount('paiements_salaires', 0);
+
+        // Contournement de l'interface : le garde-fou serveur reste actif.
+        Livewire::actingAs($admin)
+            ->test(PaiementSalaireForm::class)
+            ->set('bulletin_id', $bulletin->id)
+            ->set('date_paiement', now()->toDateString())
+            ->set('mode_paiement', 'ESPECES')
+            ->set('financial_account_id', 1)
+            ->set('statut', 'EFFECTUE')
+            ->call('executerSave')
+            ->assertDispatched('notify', type: 'error');
+
+        $this->assertDatabaseCount('paiements_salaires', 0);
+    }
+
+    public function test_double_paiement_est_refuse(): void
+    {
+        $admin = $this->admin();
+
+        $bulletin = BulletinPaie::create([
+            'employe_id' => 1,
+            'periode' => now()->format('Y-m'),
+            'salaire_brut' => 600.00,
+            'salaire_net' => 500.00,
+            'statut' => 'VALIDE',
+        ]);
+
+        $compte = FinancialAccount::findOrFail(1);
+        $mode = $compte->estCaisse() ? 'ESPECES' : 'BANQUE';
+
+        Livewire::actingAs($admin)
+            ->test(PaiementSalaireForm::class)
+            ->call('openCreate', $bulletin->id)
+            ->set('date_paiement', now()->toDateString())
+            ->set('mode_paiement', $mode)
+            ->set('financial_account_id', 1)
+            ->set('statut', 'EFFECTUE')
+            ->call('save')
+            ->assertSet('showConfirmDialog', true)
+            ->call('confirmAction')
+            ->assertDispatched('paiement-salaire-saved');
+
+        $this->assertSame('PAYE', $bulletin->fresh()->statut);
+        $this->assertSame(1, PaiementSalaire::where('bulletin_id', $bulletin->id)->count());
+
+        // Deuxième tentative via l'interface.
+        Livewire::actingAs($admin)
+            ->test(PaiementSalaireForm::class)
+            ->call('openCreate', $bulletin->id)
+            ->assertDispatched('notify', type: 'error');
+
+        // Deuxième tentative serveur (contournement) : refusée et inchangée.
+        Livewire::actingAs($admin)
+            ->test(PaiementSalaireForm::class)
+            ->set('bulletin_id', $bulletin->id)
+            ->set('date_paiement', now()->toDateString())
+            ->set('mode_paiement', $mode)
+            ->set('financial_account_id', 1)
+            ->set('statut', 'EFFECTUE')
+            ->call('executerSave')
+            ->assertDispatched('notify', type: 'error');
+
+        $this->assertSame(1, PaiementSalaire::where('bulletin_id', $bulletin->id)->count());
+    }
+
+    public function test_solde_insuffisant_bloque_le_paiement(): void
+    {
+        $admin = $this->admin();
+
+        $compte = FinancialAccount::create([
+            'nom' => 'Caisse solde faible',
+            'type' => 'CASH',
+            'statut' => 'ACTIVE',
+            'solde_actuel' => 50.00,
+            'solde_minimum' => 0,
+        ]);
+
+        $bulletin = BulletinPaie::create([
+            'employe_id' => 1,
+            'periode' => now()->format('Y-m'),
+            'salaire_brut' => 600.00,
+            'salaire_net' => 500.00,
+            'statut' => 'VALIDE',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(PaiementSalaireForm::class)
+            ->call('openCreate', $bulletin->id)
+            ->set('date_paiement', now()->toDateString())
+            ->set('mode_paiement', 'ESPECES')
+            ->set('financial_account_id', $compte->id)
+            ->set('statut', 'EFFECTUE')
+            ->call('save')
+            ->assertDispatched('notify', type: 'error');
+
+        $this->assertDatabaseCount('paiements_salaires', 0);
+
+        // Re-vérification serveur (anti TOCTOU) : contournement de save().
+        Livewire::actingAs($admin)
+            ->test(PaiementSalaireForm::class)
+            ->set('bulletin_id', $bulletin->id)
+            ->set('date_paiement', now()->toDateString())
+            ->set('mode_paiement', 'ESPECES')
+            ->set('financial_account_id', $compte->id)
+            ->set('statut', 'EFFECTUE')
+            ->call('executerSave')
+            ->assertDispatched('notify', type: 'error');
+
+        $this->assertDatabaseCount('paiements_salaires', 0);
     }
 
     public function test_exports_paie_disponibles(): void

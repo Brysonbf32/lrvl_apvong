@@ -26,7 +26,7 @@
 
                     @if ($this->soldeInsuffisant)
                         <x-alert type="error" title="Fonds insuffisants" :dismissible="false">
-                            <p>Le salaire net ({{ usd($this->salaireNet) }}) est supérieur au solde disponible ({{ usd($this->soldeCompte) }}).</p>
+                            <p>Le salaire net ({{ usd($this->salaireNet) }}) est supérieur au solde disponible ({{ usd($this->soldeDisponibleCompte) }}).</p>
                             <p class="mt-1">Veuillez sélectionner un autre compte ou approvisionner le compte.</p>
                         </x-alert>
                     @endif
@@ -58,9 +58,9 @@
                     @endif
 
                     @if ($financial_account_id && $this->salaireNet > 0)
-                    <x-info-card label="Solde du compte" :value="usd($this->soldeCompte)"
+                    <x-info-card label="Solde disponible" :value="usd($this->soldeDisponibleCompte)"
                         :color="$this->soldeInsuffisant ? 'text-red-600' : 'text-green-600'"
-                        subtext="{{ $this->soldeInsuffisant ? '↓ Insuffisant pour ce paiement' : '✓ Solde suffisant' }}"
+                        subtext="{{ $this->soldeInsuffisant ? '↓ Insuffisant pour ce paiement' : 'Après paiement : '.usd($this->soldeApresPaiement) }}"
                         iconBg="{{ $this->soldeInsuffisant ? 'bg-red-100 dark:bg-red-900/30' : 'bg-green-100 dark:bg-green-900/30' }}"
                         icon='<svg class="w-5 h-5 {{ $this->soldeInsuffisant ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>' />
                     @endif
@@ -86,11 +86,13 @@
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Mode <span class="text-red-500">*</span></label>
-                            <select wire:model="mode_paiement" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <select wire:model.live="mode_paiement" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
                                 <option value="">Sélectionnez</option>
-                                <option value="VIREMENT">Virement</option>
-                                <option value="CHEQUE">Chèque</option>
+                                <option value="BANQUE">Banque</option>
+                                <option value="MOBILE_MONEY">Mobile Money</option>
                                 <option value="ESPECES">Espèces</option>
+                                <option value="VIREMENT">Virement (hérité)</option>
+                                <option value="CHEQUE">Chèque (hérité)</option>
                             </select>
                             @error('mode_paiement') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                         </div>
@@ -100,7 +102,7 @@
                                 label="Compte de paiement"
                                 placeholder="Sélectionnez"
                                 :accounts="$comptes"
-                                help="Utilisé pour vérifier la disponibilité des fonds avant le paiement." />
+                                help="Compte filtré selon le mode (banque ou caisse). Utilisé pour vérifier le solde disponible avant le paiement." />
                             @error('financial_account_id') <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                         </div>
                     </div>
@@ -113,7 +115,7 @@
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Statut <span class="text-red-500">*</span></label>
-                        <select wire:model.live="statut" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <select wire:model.live="statut" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" {{ $paiement_id && $this->statut === 'EFFECTUE' ? 'disabled' : '' }}>
                             <option value="EN_ATTENTE">En attente</option>
                             <option value="EFFECTUE">Effectué</option>
                             <option value="ECHOUE">Échoué</option>

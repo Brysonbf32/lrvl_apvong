@@ -87,6 +87,11 @@ class Employe extends Model
         return $this->hasMany(Presence::class);
     }
 
+    public function repartitions(): HasMany
+    {
+        return $this->hasMany(EmployeRepartition::class)->orderBy('date_debut');
+    }
+
     public function conges(): HasMany
     {
         return $this->hasMany(Conge::class);
@@ -163,5 +168,36 @@ class Employe extends Model
             ->whereYear('date_debut', $year)
             ->where('statut', 'APPROUVE')
             ->sum('nb_jours');
+    }
+
+    /**
+     * Répartition (financement, pourcentage) active à une date donnée.
+     */
+    public function repartitionEffective(?string $date = null): array
+    {
+        $jour = $date ?: now()->toDateString();
+
+        return $this->repartitions()
+            ->where('date_debut', '<=', $jour)
+            ->where(fn ($q) => $q->whereNull('date_fin')->orWhere('date_fin', '>=', $jour))
+            ->with('financement')
+            ->get()
+            ->map(fn (EmployeRepartition $r) => [
+                'financement_id' => $r->financement_id,
+                'financement' => $r->financement?->intitule ?? ('#'.$r->financement_id),
+                'pourcentage' => (float) $r->pourcentage,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Répartition complète (100 %) ? false sinon (utilisée par la Paie).
+     */
+    public function repartitionComplete(?string $date = null): bool
+    {
+        $total = (float) collect($this->repartitionEffective($date))->sum('pourcentage');
+
+        return abs($total - 100) < 0.01;
     }
 }

@@ -8,10 +8,6 @@
             <a href="{{ route('paie.bulletins') }}" class="inline-flex items-center px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                 Bulletins &amp; Paiements
             </a>
-            <button wire:click="$dispatch('openCreateBulletinPaie')" class="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg transition-colors">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                Nouveau bulletin
-            </button>
         </div>
     </div>
 
@@ -100,8 +96,6 @@
          x-data="{ version: @js($chartVersion) }"
          x-init="window.initPaieCharts(@js($this->evolutionDonnees), @js($this->paiementStatutDonnees), @js($this->paiementModeDonnees))">
     </div>
-
-    @livewire('paie.bulletin-paie-form')
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     <script>

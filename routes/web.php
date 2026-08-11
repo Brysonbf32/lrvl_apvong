@@ -100,6 +100,7 @@ Route::middleware(['auth'])->group(function () {
         Route::view('presences', 'livewire.rh.presences')->name('presences');
         Route::view('conges', 'livewire.rh.conges')->name('conges');
         Route::view('evaluations', 'livewire.rh.evaluations')->name('evaluations');
+        Route::view('repartitions', 'livewire.rh.repartitions')->name('repartitions');
         // Exports (avant les routes avec paramètre)
         Route::get('export/employes/pdf', [RhExportController::class, 'employesPdf'])->name('employes.export-pdf');
         Route::get('export/employes/excel', [RhExportController::class, 'employesExcel'])->name('employes.export-excel');
@@ -167,8 +168,11 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('paie')->name('paie.')->middleware('permission:paie.bulletin.lister')->group(function () {
         Route::view('dashboard', 'livewire.paie.dashboard')->name('dashboard');
         Route::view('bulletins', 'livewire.paie.bulletins')->name('bulletins');
+        Route::view('periodes', 'livewire.paie.periodes')->name('periodes');
         Route::view('primes', 'livewire.paie.primes')->name('primes');
+        Route::view('avances-prets', 'livewire.paie.avances-prets')->name('avances-prets');
         Route::view('clotures', 'livewire.paie.clotures')->name('clotures');
+        Route::view('parametres', 'livewire.paie.parametres')->name('parametres');
 
         Route::prefix('export')->name('export.')->middleware('permission:paie.export')->group(function () {
             Route::get('bulletins/pdf', [PaieExportController::class, 'listePdf'])->name('bulletins.pdf');

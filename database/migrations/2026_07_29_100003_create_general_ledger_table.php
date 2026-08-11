@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('general_ledger', function (Blueprint $table) {
             $table->id();
             $table->foreignId('account_id')->constrained('accounts');
-            $table->foreignId('ecriture_id')->nullable()->constrained('ecritures_comptables');
+            $table->unsignedBigInteger('ecriture_id')->nullable()->index();
             $table->date('entry_date');
             $table->string('reference_type', 50)->nullable(); // Module source
             $table->unsignedBigInteger('reference_id')->nullable();

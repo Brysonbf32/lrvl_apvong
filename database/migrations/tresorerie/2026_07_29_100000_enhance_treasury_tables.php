@@ -71,19 +71,24 @@ return new class extends Migration
                 $table->decimal('solde_apres', 18, 2)->default(0)->after('solde_avant');
             }
             if (!Schema::hasColumn('mouvements_tresorerie', 'source_url')) {
-                $table->string('source_url', 500)->nullable()->after('source_id');
+                $table->string('source_url', 500)->nullable()->after('montant');
             }
             if (!Schema::hasColumn('mouvements_tresorerie', 'heure_mouvement')) {
                 $table->time('heure_mouvement')->nullable()->after('date_mouvement');
             }
             if (!Schema::hasColumn('mouvements_tresorerie', 'adresse_ip')) {
-                $table->string('adresse_ip', 45)->nullable()->after('remarks');
+                $table->string('adresse_ip', 45)->nullable()->after('montant');
             }
 
             $table->string('type_mouvement', 30)->change();
-            $table->index(['source_module', 'source_id'], 'mvt_source_idx');
             $table->index(['caisse_id', 'banque_id'], 'mvt_caisse_banque_idx');
         });
+
+        if (Schema::hasColumn('mouvements_tresorerie', 'source_module') && Schema::hasColumn('mouvements_tresorerie', 'source_id')) {
+            Schema::table('mouvements_tresorerie', function (Blueprint $table) {
+                $table->index(['source_module', 'source_id'], 'mvt_source_idx');
+            });
+        }
     }
 
     public function down(): void

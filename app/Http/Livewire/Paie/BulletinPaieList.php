@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Paie;
 
 use App\Domain\Paie\Models\BulletinPaie;
+use App\Services\PayrollService;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -15,6 +16,8 @@ class BulletinPaieList extends Component
     public string $search = '';
 
     public string $selectedStatut = '';
+
+    public ?int $detailId = null;
 
     protected $queryString = ['search', 'selectedStatut'];
 
@@ -63,8 +66,30 @@ class BulletinPaieList extends Component
         $this->authorize('paie.bulletin.valider');
 
         $bulletin = BulletinPaie::findOrFail($id);
+
         if ($bulletin->statut === 'PAYE') {
             $this->dispatch('notify', type: 'error', message: 'Un bulletin payé ne peut plus être modifié.');
+
+            return;
+        }
+
+        if ($bulletin->statut === 'VALIDE') {
+            $this->dispatch('notify', type: 'info', message: 'Ce bulletin est déjà validé.');
+
+            return;
+        }
+
+        if (! in_array($bulletin->statut, ['BROUILLON', 'CALCULE'], true)) {
+            $this->dispatch('notify', type: 'error', message: 'Seuls les bulletins calculés peuvent être validés.');
+
+            return;
+        }
+
+        $payroll = app(PayrollService::class);
+        $bloquantes = $payroll->anomaliesBloquantes($bulletin->anomalies ?? []);
+
+        if (count($bloquantes) > 0) {
+            $this->dispatch('notify', type: 'error', message: 'Validation impossible : '.count($bloquantes).' anomalie(s) bloquante(s) à corriger.');
 
             return;
         }
@@ -78,13 +103,43 @@ class BulletinPaieList extends Component
     {
         $this->authorize('paie.paiement.effectuer');
 
-        BulletinPaie::findOrFail($id);
+        $bulletin = BulletinPaie::with('paiement')->findOrFail($id);
+
+        if ($bulletin->statut !== 'VALIDE') {
+            $this->dispatch('notify', type: 'error', message: 'Seuls les bulletins validés peuvent être payés.');
+
+            return;
+        }
+
+        if ($bulletin->paiement) {
+            $this->dispatch('openEditPaiementSalaire', $bulletin->paiement->id);
+
+            return;
+        }
+
         $this->dispatch('openCreatePaiementSalaire', bulletinId: $id);
+    }
+
+    public function voir($id): void
+    {
+        $this->detailId = (int) $id;
+    }
+
+    public function fermerDetail(): void
+    {
+        $this->detailId = null;
     }
 
     public function delete($id): void
     {
         $bulletin = BulletinPaie::findOrFail($id);
+
+        if (in_array($bulletin->statut, ['VALIDE', 'PAYE'], true)) {
+            $this->dispatch('notify', type: 'error', message: 'Un bulletin validé ou payé ne peut pas être supprimé.');
+
+            return;
+        }
+
         $bulletin->delete();
 
         unset($this->stats);
@@ -93,14 +148,15 @@ class BulletinPaieList extends Component
 
     public function render()
     {
-        $query = BulletinPaie::query()->with('employe', 'paiement');
+        $query = BulletinPaie::query()->with('employe.departement', 'paiement');
 
         if ($this->search) {
             $query->where(function ($q) {
                 $q->where('periode', 'like', '%'.$this->search.'%')
                     ->orWhereHas('employe', function ($eq) {
                         $eq->where('nom', 'like', '%'.$this->search.'%')
-                            ->orWhere('prenom', 'like', '%'.$this->search.'%');
+                            ->orWhere('prenom', 'like', '%'.$this->search.'%')
+                            ->orWhere('matricule', 'like', '%'.$this->search.'%');
                     });
             });
         }
@@ -111,7 +167,11 @@ class BulletinPaieList extends Component
 
         $bulletins = $query->orderByDesc('id')->paginate(10);
 
-        return view('livewire.paie.bulletin-paie-list', compact('bulletins'))
+        $detail = $this->detailId
+            ? BulletinPaie::with(['employe', 'paiement', 'lignes.rubrique', 'periodePaie'])->find($this->detailId)
+            : null;
+
+        return view('livewire.paie.bulletin-paie-list', compact('bulletins', 'detail'))
             ->layout('layouts.erp');
     }
 }

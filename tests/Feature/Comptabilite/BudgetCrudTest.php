@@ -3,13 +3,13 @@
 namespace Tests\Feature\Comptabilite;
 
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class BudgetCrudTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTransactions;
 
     public function test_budget_page_requires_its_view_permission(): void
     {
@@ -38,7 +38,7 @@ class BudgetCrudTest extends TestCase
             'statut' => 'ACTIF',
         ]);
 
-        Permission::create([
+        Permission::firstOrCreate([
             'name' => 'compabilite.budget.lister',
             'guard_name' => 'web',
         ]);

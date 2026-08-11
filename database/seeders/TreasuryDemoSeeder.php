@@ -8,6 +8,7 @@ use App\Domain\Tresorerie\Models\Bailleur;
 use App\Domain\Tresorerie\Models\Banque;
 use App\Domain\Tresorerie\Models\Caisse;
 use App\Domain\Tresorerie\Models\Financement;
+use App\Domain\Tresorerie\Models\FinancialAccount;
 use App\Domain\Tresorerie\Models\TrancheFinancement;
 use Illuminate\Database\Seeder;
 
@@ -74,6 +75,43 @@ class TreasuryDemoSeeder extends Seeder
 
         foreach ($banques as $data) {
             Banque::firstOrCreate(['code' => $data['code']], array_merge(['entite_id' => $entiteId], $data));
+        }
+
+        // ===== COMPTES FINANCIERS (caisse + banque) =====
+        foreach ($caisses as $data) {
+            FinancialAccount::firstOrCreate(['code' => $data['code']], [
+                'entite_id' => $entiteId,
+                'nom' => $data['nom'],
+                'type' => FinancialAccount::TYPE_CASH,
+                'devise_id' => $data['devise_id'],
+                'responsable_id' => $data['responsable_id'],
+                'solde_ouverture' => $data['solde_ouverture'],
+                'solde_actuel' => $data['solde_actuel'],
+                'solde_minimum' => $data['solde_minimum'],
+                'statut' => $data['statut'],
+                'source_table' => 'caisses',
+                'source_id' => Caisse::where('code', $data['code'])->value('id'),
+            ]);
+        }
+
+        foreach ($banques as $data) {
+            FinancialAccount::firstOrCreate(['code' => $data['code']], [
+                'entite_id' => $entiteId,
+                'nom' => $data['nom_banque'],
+                'type' => FinancialAccount::TYPE_BANK,
+                'devise_id' => $data['devise_id'],
+                'responsable_id' => $data['responsable_id'],
+                'solde_ouverture' => $data['solde_ouverture'],
+                'solde_actuel' => $data['solde_actuel'],
+                'solde_minimum' => $data['solde_minimum'],
+                'statut' => $data['statut'],
+                'nom_banque' => $data['nom_banque'],
+                'numero_compte' => $data['numero_compte'],
+                'iban' => $data['iban'],
+                'swift' => $data['swift'],
+                'source_table' => 'banques',
+                'source_id' => Banque::where('code', $data['code'])->value('id'),
+            ]);
         }
 
         // ===== BAILLEURS =====

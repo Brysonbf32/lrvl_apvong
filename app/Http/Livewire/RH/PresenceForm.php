@@ -19,6 +19,8 @@ class PresenceForm extends Component
 
     public string $heure_depart = '';
 
+    public string $heures_sup = '';
+
     public string $statut = 'PRESENT';
 
     public bool $showModal = false;
@@ -28,6 +30,7 @@ class PresenceForm extends Component
         'date_jour' => 'required|date',
         'heure_arrivee' => 'nullable',
         'heure_depart' => 'nullable',
+        'heures_sup' => 'nullable|numeric|min:0|max:24',
         'statut' => 'required|in:PRESENT,ABSENT,RETARD,CONGE,MISSION',
     ];
 
@@ -47,6 +50,7 @@ class PresenceForm extends Component
         $this->date_jour = $presence->date_jour?->format('Y-m-d') ?? '';
         $this->heure_arrivee = $presence->heure_arrivee ?? '';
         $this->heure_depart = $presence->heure_depart ?? '';
+        $this->heures_sup = $presence->heures_sup !== null ? (string) $presence->heures_sup : '';
         $this->statut = $presence->statut;
         $this->resetErrorBag();
         $this->showModal = true;
@@ -59,6 +63,7 @@ class PresenceForm extends Component
         $this->date_jour = '';
         $this->heure_arrivee = '';
         $this->heure_depart = '';
+        $this->heures_sup = '';
         $this->statut = 'PRESENT';
         $this->resetErrorBag();
     }
@@ -72,6 +77,7 @@ class PresenceForm extends Component
             'date_jour' => $this->date_jour,
             'heure_arrivee' => $this->heure_arrivee ?: null,
             'heure_depart' => $this->heure_depart ?: null,
+            'heures_sup' => $this->heures_sup !== '' ? $this->heures_sup : null,
             'statut' => $this->statut,
         ];
 
